@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KMC Minut">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Manajemen King Minut Community (KMC)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -21,10 +26,11 @@
             padding: 0;
             width: 100%;
             min-height: 100dvh;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background-color: #f8fafc;
             color: #1e293b;
             overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
         }
         @media (min-width: 640px) {
             body {
@@ -41,7 +47,7 @@
         .gold-gradient {
             background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
         }
-        /* Mobile-first App Container: Full bleed on phone, framed card on desktop */
+        /* Mobile-first App Container: Full bleed on phone (Android & iPhone), framed card on desktop */
         #app-container {
             width: 100%;
             max-width: 100%;
@@ -62,7 +68,10 @@
                 overflow: hidden;
             }
         }
-        /* Bottom Navigation Fixed on Mobile so it is ALWAYS visible and clear */
+        .safe-top-header {
+            padding-top: calc(0.6rem + env(safe-area-inset-top, 0px));
+        }
+        /* Bottom Navigation Fixed on Mobile (Android & iPhone safe-area) */
         .bottom-nav-bar {
             position: fixed;
             bottom: 0;
@@ -70,6 +79,7 @@
             right: 0;
             z-index: 40;
             background: rgba(255, 255, 255, 0.98);
+            -webkit-backdrop-filter: blur(12px);
             backdrop-filter: blur(12px);
             border-top: 1px solid #e2e8f0;
             padding: 0.35rem 0.25rem calc(0.45rem + env(safe-area-inset-bottom, 0px)) 0.25rem;
@@ -130,6 +140,9 @@
             overflow: hidden;
             box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.45);
         }
+        .custom-scrollbar {
+            -webkit-overflow-scrolling: touch;
+        }
         .custom-scrollbar::-webkit-scrollbar {
             height: 6px;
             width: 6px;
@@ -160,8 +173,8 @@
 <body>
 
 <div id="app-container">
-    <!-- HEADER UTAMA (Rapi & Pas di Layar HP Tanpa Ruang Hitam Kosong di Atas) -->
-    <header class="kmc-gradient text-white px-3.5 py-2.5 shadow-md z-20 sticky top-0 border-b border-slate-700/80">
+    <!-- HEADER UTAMA (Rapi & Pas di Layar HP Android & iPhone) -->
+    <header class="kmc-gradient text-white px-3.5 pb-2.5 safe-top-header shadow-md z-20 sticky top-0 border-b border-slate-700/80">
         <div class="flex items-center justify-between gap-2">
             <!-- Kiri: Logo + Nama Komunitas -->
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -184,7 +197,7 @@
 
             <!-- Kanan: Tombol Sync Cloud & Status Admin/Member -->
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-cloud-sync-header" onclick="muatDariSpreadsheet(false)" class="bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-slate-600/80 px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95" title="Sinkronisasi Data Spreadsheet">
+                <button id="btn-cloud-sync-header" onclick="sinkronisasiManual()" class="bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-slate-600/80 px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95" title="Sinkronisasi Cepat Database Spreadsheet">
                     <i id="icon-cloud-header" class="fa-solid fa-arrows-rotate text-[11px]"></i>
                     <span id="label-cloud-header">Sync</span>
                 </button>
@@ -197,6 +210,17 @@
         <input type="file" id="input-logo-klub" accept="image/*" class="hidden" onchange="prosesGantiLogo(event)">
         <input type="file" id="input-logo-barcode" accept="image/*" class="hidden" onchange="prosesGantiLogoBarcode(event)">
     </header>
+
+    <!-- BANNER STATUS OFFLINE / PENDING SYNC (MUNCUL OTOMATIS SAAT OFFLINE ATAU ADA ANTREAN KIRIM) -->
+    <div id="banner-koneksi" class="hidden px-3.5 py-1.5 text-[11px] font-bold flex items-center justify-between gap-2 border-b">
+        <div class="flex items-center gap-1.5 min-w-0">
+            <i id="banner-koneksi-icon" class="fa-solid fa-wifi"></i>
+            <span id="banner-koneksi-teks" class="truncate">Mode Offline — Menampilkan data tersimpan di HP</span>
+        </div>
+        <button id="banner-koneksi-btn" onclick="sinkronisasiManual()" class="px-2 py-0.5 rounded-md bg-white/90 text-slate-900 font-extrabold text-[10px] shrink-0 shadow-sm">
+            Coba Sync
+        </button>
+    </div>
 
     <!-- KONTEN UTAMA -->
     <main id="main-content" class="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-28 space-y-3.5">
@@ -211,8 +235,8 @@
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-300">SALDO KAS KMC</p>
                         <h2 id="dash-saldo" class="text-xl sm:text-2xl font-extrabold text-yellow-400 mt-1 leading-tight">Rp 520.000</h2>
                         <div class="flex items-center gap-1.5 mt-2 text-[10px] text-emerald-400 font-semibold">
-                            <i class="fa-solid fa-circle-check"></i>
-                            <span id="dash-sync-status">Tersimpan Otomatis</span>
+                            <i id="dash-sync-icon" class="fa-solid fa-circle-check"></i>
+                            <span id="dash-sync-status" class="truncate">Siap Offline & Online</span>
                         </div>
                     </div>
                     <i class="fa-solid fa-wallet absolute -bottom-3 -right-2 text-5xl text-white/5 pointer-events-none"></i>
@@ -277,7 +301,7 @@
                     </select>
                 </div>
 
-                <!-- Tabel Matriks Scrollable dengan Tulisan Bawah yang Jelas -->
+                <!-- Tabel Matriks Scrollable -->
                 <div class="overflow-x-auto custom-scrollbar -mx-1 px-1">
                     <table class="w-full text-left border-collapse min-w-[520px]">
                         <thead>
@@ -303,7 +327,7 @@
                     </table>
                 </div>
                 <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
-                    <span><i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i>Geser tabel ke kanan untuk melihat bulan Jul–Des</span>
+                    <span><i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i>Geser tabel ke kanan untuk Jul–Des</span>
                     <span id="info-nominal-iuran" class="text-slate-800 font-bold">Wajib: Rp 25.000/bln</span>
                 </div>
             </div>
@@ -329,7 +353,7 @@
                         <img id="preview-logo-barcode" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAC0ALQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5ZoooruOcKKKKACiiigAooooAKKKKACiiimAUUUUXAKTFLRQAmKSlNJQAUUUUAFFFFMAooooAdRRRUgFFFFABRRRQFwopOPUUvGcEgUBcKKDgHGQaTI7HP4UXQ7MWinLHI4+SNm+gp/2a4/54v+VTzx7hysiopWjlU4MTn6CkOB1YA/3T1pqSezCzCimqwPSlJwMmqeghaKQcjIHFGaAA0lBooAKKKKYBRRRQA6iiipAKKTOOcZoAY8kYoAWkNKoDMQTtxyCP4vatXStEur5fMkUQRnoT3qKlaNJXbKjFydkjKjVncIkRc+orVsdAvZzl2Eae9dt4Z8Ly3ksdnpWnSTTngyYytew+HPgxcvEs+uXZjUEHykxtx7+9fMZjxNQw75U7s9Ghl856s8CtPDllDzI0k7eiDNdLoXg/Ub3jSdBmk+qV9Ayx/DHwZAFnk02KZRyxfcTXL6l+0J4OsyV0y1eU9AAgGfyr5ypnmYYt2w9JtdzujgcPT1kzi7b4X+LpRzpDQEf89FAB+lWf+FU+Lsf8ecNXJf2jb2SZhY+GopFHeZyBj2qEftF6/nH/AAi1hj/roaShn0tVGw39VWjZQufhj4vhXP8AYkbj1A61y+t+Dr+yDSaloEkSA4MiLnBr0Sz/AGi7zP8Apfh+3jHfY5OK27L4/eE7nbHqdi8W44ZmjBUU/rOd4f46dxeyws9FI+fbvw7aSA+UXgb0YYrFu9AvrUFkImjHQjvX19ar8LvGiH7G9jNNIOrNtZT9K5fxJ8FryJZJ/D12lwg52zH5T7LiuzC8WeylyVouL8zCplul4O58rPGykiQMjDt60yvS/E3heWznkt9XsZLaboJHXCg+q1xOq6Jd2aCWNfOhz94elfYYPM6OIV0zzauGlT6GVRRlS5Ckn1z2NLgryRkV6a1RgvMSiiigQUUUUAOpMilpCQKVgBiAMk4pzRyvKkY4LdBQhJbhNx6AV1vhrRBCsTSq091KwCLjOK5cVioYeHNI1o0nUdkRaDoaK0b3cZeQn5Y8cmvavhv8Kb7Wit5qivbWgwRE3BYegrpfhj8N7WwtF13xSwhVBvVW9O1c18ZvjWI1OheE5PLQZiaReoHrX51jMzxObVnRwu3VnuUqFPCx5qh3viPxh4I+GulGz09Yri+UY8uMAup968N8b/GLxL4gBWC5k0+2wVKR9W9zXnd09zd3D3d5qEk0z9261E8TFBl94Ne1gOHKGGXNV96Xmc1TGTqO0dERStJdztPcO94xOT5zmkKqeRGiH2FL0+VeDRXtxSirLYy1fxE0DknazZ9AeKlZdvVVH/AjVPdtZT70+WZm5FVB8rBxUkWAmPmCr781WnfzJfLYt5fXIUdaTzZMgA8HrSuhHzdquclIzhSa1Fgnnt3EsEjQuOhjYg16H4C+MXifwt5cE0j6lZKflikPK+uK86pOVYN1z0HpXFicFQxUeWpFM3hWnDZn1/4c8YeB/iXp32S7WBb2VdjQ3GFdT/se9cF8RfhXqOixvfaQkl5ZZyY052j3rwGwllS58y0nltpUOS6cEV9BfCD4yESx6B4zcPldkFxn5cf7VfJYrJ8Tlz9thHePVHZGvCt7szxLXtDWUvNaptkUfPGByDXKlZFDK5xg4Oa+t/ih8N7e9sG8QeHNjyMu51j6OPUV87+J9F3q00ERS5j4kjIr6LI8/hi48r0a3PPxWEdN6HIHiilGQ+2QYobIYjtX1qd1dHm9bCUUUVVmOw6kJ+Ukjp096WrujWcl9fRoF+VTzWU5qC5n0CMeZ2Nbwvp24JeTpgL/AA4619HfBXwMkEX/AAkWtQDyiu63WTp+PpXGfBzwePEeugzLtsLM5l46kdB+Jrpv2j/iH/Y+nR+EtAbyrmRNlwq/8shX5tm+Mq5lifqlB+voe/hqSoQ52c18d/irJq002h6Ld7LG3OwyJ1LD7y/QV4rD/rDOSS7dSR1qAqu7Jy3PJP8AEe5q7GwePCqBivqstwNLAU1TprXucVabqttgxZiCSDjtilBJYZ6elJSMcLmvT6WOaN09SK6RQ25Tg+lQ7lPQ9OuaGfcaTy13MxOM9BXM9DrfLpcaxD9Ado709MBPWrlsfPtTbeWFMXz7vWqmNrEGoUk9DSrDlSlHYQHHapQxeIpUXek3kNhetU9DOLbYMdpwaUtxhBknv6UYzy1LEQkuex6U3tcjRssQBkjGG+Y9TinEKUMZX5CckZ7/AFpTxg+tFb6ONkjnnoz2T4E/FKbSL6HQNelEti5xDM5+ZB/c+nvXW/GrwQjxHxLoKblcbpI1HykdzXzTcNsTd0J4Vh/CfWvpD9nHx7JrGn/8Ibr48y4VCId38a4r4jPcrlgqqx2G+aPUwmI9rH2dQ+efFemHb9rtEJCn51x0rnj97KnKY4PvXvXxf8I/8I3r0gRf9CugdnHrXiGr2TWN48H8GSVr6vJMyjjKKZ52Lw/s5FOiiivfOIUAqCBySeK7bwhpjLbraoCZL0hvcZrk9Mga6v4oVxnOTn0r3r4I+HW1fxQsvlhobEAtn+lfN8Q49YbDSa3O3BUXOdj1K3ez+GPwqN/dBRJ5OcY5ZiOM+vNfI2s6ldavq1zql65a4u5DyTnC5r2z9qPxK+oeJ7LwpZyZiLJE6sflDE4XP41574y+FvivwtYC+vreG6t2zvNqxcx49fSvB4Zwfs6LxNRe9I9LGzTah2OJKrgIrFQx2cck1JbSZ8xAEUsudoPI21Y0HTLrXNYtdJ04Zub11iVwDhM9M+le4eM/hjoEHg3UrLRrVW1rSIFnuZUYl3CD95x6Zr6d6aHBCaR4N9om2A7Nxp0Ru7hirBVG3OPWtfwh4V13xZqS2ek2UrR4BknKkRxA92Paui+IPwz1PwToFvrkt7a3MTziFhDJubce4Hp71bcrblQ5JS1PP8kjcBiSM4I9adVm+Qb0ljA2ycHHY+9VQc9A35VHNc0nSlGWxJbswuYtmdxbgetTarxe+YANxXDCnacgWNr2QYVPuA9SaqvJJJK0jYLsc/hWdryujZ/u6VpEf7wAJx81SSRPCVU9COtNx8pYnoeKuAi5tdq580cgH0q3K2jMqUeeLS3KlC8Fj7Uc8/K3HtSorSFUVTk85PSn6GajJuzQ9GaO1AUbnByAe9NNxd/88E/OllYGQqucKMH61GQD3b86cJNbkzimx8KzXMgacBETnA7mtPTL+503UItTtXdJoXVgVbBwDmsqP5XBLHb6e9XCQAPMYD0x6U5xVSLi+pm04u6PrfUTYfE34VC/i2tcwx+aMDnzccivl7xjpzvbOWXEluSXGOQ3cV6r+yt4oisNcm8M3MpMNyTJbg9Nx7H2qt8b9CXS/GN1tj2210SzYHG89ce1fD5ZOWWZlLCv4Xqj1K69tRVRHz7tD8nINFWdWjFnqEsDA8HI29MUV+mwlCUU2z5903c2fBtuJLqW5I4UcV9UfAGzGleELjW7oeT5rna2PvLjrXzT4Ntiul4Aw0km3PqDX1VqWof8Il8Ek1CG3WX7FaqDC38Wa/OeK6jq1YUI7yZ72XQ91yOBf4TL4h8XXfjy98TIumwXSTyRKA0mA2QAK9A8QzJd6tKba9eXTbuPEgeMAAYrivCniCy1LwyvirS3/sx1/c3dsfnUE8ZINdV4MSKW6uJLRzfIy4kTGQw9q9LF476lSjTS2QqeF9q3JsuxJ4O0HxFZ28em2smlxwxSPLAg8wOByapaNq1hot9capfWMscd99oWGYrksjH5Qw7jFdRfadbS28haw/s/MYVHdQDj0qjJpupXdqjx2dpf28KbVZ5APyHrXlSz6tOVlE6FgqdjnY/EEWqaPZaHa2baT50crX88EIXegPGce1eCfGnxpH4m1O00/R4pItK0oG3QZ/1pzy5r3u10/XILq+XULGys7e9iZA8k+O2Bj0rwNPhhr9tqUzG60p03v5SLc53ZOQTX1GDrutR5pHG8Ny1LPocjLctZWi2kSI0jHexbtUTalekKWkjII/hjFdU/w38WS3couDpYmx84M+MrSj4X+KlAGdNwOn7+uhUrbjq15N6I5nzG1HTzDlleBvMHy4zWcchdw+90YV6PoPwj8a3l4xsksH8obpQJ8/KawPGXgnxB4Wvm/tO0itIpjw7N8pP1pQXK7Fz/AH8U+qOYOW2xjoDuJq7p++IyX5wMDYgPQ5rW8K+B/E/idpV0SG1uIVIWWfzOE9RXZX/wY8cvHFBbnSTEicH7Rzn6U5+/oTCDpNzkeZNeTc4MfPtRBcP5uH2/Pxkdq9EX4H+PDtHl6UfX/SKzL/4T+Obe4aL+yPtAX70kB3Rn6Gn7PSyMvrEr3aOKnhaGZoycrjIPrTK9U0/4FfEPWNIiubSytGkVuRJNtOPSpP8Ahnj4qH/mF6b/AOBNCYqsG9UeURKXkA7Dmm3UZlPyt0r1tf2fPihEhLabp4cntcZ4qNP2evihvJ/s6xA6k+f096L3Bxajqjz3wXeS6T4t0vUVnKCKVVfn3r6f+PNpDrHgyx1q3QHyYwzOO+RXkC/s9/Eqe1mnS000xx4YMLnksO+K9xg0zUpvgs+la5An2qCHbIqnqVFfIcTQ9lVo4iPR2OrBO8HTkfKmsaYs96ZSv3lBoro7a3WVCZxudWK59hRX0kMQ3FM8+VPUpeDYwYdPGfvzr+IzXu/7TV3JY/Cq3sg5j+0skQ2/3Uw3NeG+CwNulf8AXVf/AEKvYv2uo5p/Cnhy2hzukvtigfxkqBivmMz9/N6MX3/Q9HDXjhpNdjkvgnHFpvw18Wa9rL50nUjGluCMsZFbPyDv71JN8TNSgtYbbToIrJYm+Z14cj3FT/EeGDwT8LtF8LTMBd3hM9xF/wA+3GQfbNeLrqbzTBd2ZHOM+1fX1cLRrTXMjFuUaKa3Z6jqXxC8TX2nTw/2nLOGzs3dRmucsNa8Qf2V9l1XWrvYX3COKUjd7EjpXKy3s9o5Eiuo9RSWd79oulhEwCzNtDMemamOCoRd4xN/rE4wVJr3u51UslrMgM8moSKhz8967KvtzWd5Wpa8L1vDNndi10+EzXV35jGOIg9z2qCK1t73TbnXNdu5U0C3uFikgtx+8dhx26A+tdTp/ioL4C1K7hhXT4NQmW0stPi6NZY+Z3/vHI6mtFTVrpFKs4P2T1bMqG58yBJdR843nlgOVmP51KZbHgFbr0/4+W61yTax5jb5W43jGOpUcYq/db4reaSGTzEVBKGrVWjuc8/b1puVPZHQRSxJIRZXd7azbWwVumGSBkA16d4Yhi+KvwXig8SaiLO50y8CSZ+aXy8/eOe1eArq6CRZC3Gck+9X7HXrvREvGs78+TecOueuaJaMqj/tFN8zs0er+J/Fen6VZP4U8GolrYRsYprqLhrjH8f41xLXVs0a7rjUGCk7mN2yk1yP9puybkVgBwSO9R/2kuM+YST2pwSZhiK9SNoxX3nYy3VuIXaObUF2qTuN69N8A+O/FFnpNzpcOpTrp0Tt5aySkn5jz8x5NcjqN/KuivID/rjsUUQSDSrGC0chpX+eQemelQviO5Plo3ludvcap58u+W/1WN8ZJjvXUZ/A1WudZgglaKbW9XjkAyUbUJMgevWuY0+/+03ojR+CfmP90Yr0r4BaFY3+meJ/F2qaMdWWyUlYJhgyqP7tOSV9DClUtB1JHL/8JFa+WD/burkNyD9vk5p6+JLMNzrerkY738nNdofHXhyWX5fgCrRZ/dlp2Xj6U6fxt4bVwP8Ahn+PAHP+lNU2syvraavynneo+IXtrD/iQatq0OoSTKIUS8eRWJPQZr6y8FWup/8ACAw2usXbXV5NZ75cr91iOh968Ej+K3gvS7+GWD4I2VvcK2+FvtrNtPrg17X8HvF15418MXetXscduWuJFW2Qf6oD3718vxYv9ji+zRvha3tqm1tD55vR9m1G7gHGydxj05op3iDH/CQ6l/19Sfzoq6VSXIvQ4pxjzMyfBrgQ6a2fuzKMfjX1H460GHxRP4ViuGMUMN19oLkZEeFGGr5N8G3Ktpvm5/1MoNfX2n38j/D+yvYoftDXFvGrqxxsVjgkGuDPH7HM6NR9zbCNyoSS7Hy9+0DrN14h8X6lJbxNctFL9leWL5gyp0PtXmVvp+oi5T9zNGdwy23hc19JeNvAnhRPFOpafpLm2niCTgGc/vSx+c/gKxLTwh4Qu9c+xW2vxR2BjLSSGTOWHavqZYyNO9xSr0pOPdHB+G/DWs+L7bXL+yNuljpKRxzeY2Gdm4GwdzxyK4jUNJvoLiW1jhmk28hlXH1Hsa960jRdGuPDBk0u9lRdOv8AdboMpEkgPDzN3Dds1f17wz4Y1fUoJpvEVk13ckG7SN9kKP3ZWHXBqP7Qp09EhVMVGq257nj3g7XNSsnuDcWQkjlQQXsEkQ2yRHjIHZgO9X/iRLp9rbW2h+GRNc2WnQGO2uSnzMkh3ure4PAr0q58B+E9N0i2vPEWtRadLdLI8L+bkTxo2Misy98K/D22s7trLxJJJNazxoIRzvZhkN9MU5YyMVsarEUb36nha2F+zbYrO4JJBXCZ2jvmuhtLfULqa6gs7V3s7O3EdzIOdo67j754r1yLwl4PbXzpT6/cXD+QJo0tlJa4c/wCtbQ9K0XSvCPiDSodU0vS7O7ZBcWizedLMm4ZKueaHjqct0TSxMKKag99z5qNhfSMYorSf5myoK4yKmg06Uv5l5utrYEgCTh2x6CvfdX8HeCn1Rk03U5bfTWm3CeVzjywB8qHuevFW5vAPhfSreHxDfJ9qt5JF/s43EhCsM8n3rZYzm0toYKVCL5jwv7RM+iuLewdkLbVZRkge4rGjsNRLY+yXJJPHydq+grjwv4Jmvrg3Gqx2IlmMnlxSZDE+ntVez8JeCpoLya48TPZCFxjLHeV78VzvMKcNDoqYijWab6HjRikutTttLiQuLcBnx69aoajBqc99LILWcsW2k7eQo9BXvFl4a+E7zT2UXiJrQy7WW7Y8v8ASqNjonw0u7m0lbxPcIZy4DsCAoQ4JNNY6G7THPEwqQ5WeTwJBBayR/ZbtJZItjfu+R716L4Q+KE/hvw1Z6HB4cuJ0hjMbyco0wJzkiuki8I+B0F7Dd68EdblWjvPMJHk46gd6ZqHgrwxaw29zb3TT20oJ+2z3BjP1VaPr1NPqaPF4eSSSMwfF9FYt/wh1zgHHMh4PpU1t8W/Muju8IvEVUsC8p4wM9Knl8I+FBFGLbWN8zxeartKdp56f71SSeD/AAg9rHdtrc/9jMpS9mOd0cpGFH+7mqWLT2Rl7fD/AMpZ8UXGn/Ej4E6t48vNBi0y+0mREt2t/lN0S2CSB0A612H7MQNv8K7id/m2ySvn1wOma0/B+q6qP7J0XR7HTYtIsbZY7yERrLDdInLSZPXitm6ez0bwJrl5p6JHZ3TzT2wjXavluOCK+f4prKeGjDrKRll91OTex83a1MZdZvZkAIknZ/pk9KKhhkQRhn5Zvm/Oiu6lhJ8iOac1zM5TwXPtllhb7r9u1fVvwP1G41b4f3Gn+YPtFllIQ/OQOn4V8e6Tcm21FHPCE9q+hfgF4jGleKfsUpLw3yjy/QNWXFuEbpe1itYu5pllRc3K3uZuvfGHxTY6hN4bvtC06S7t7kslx9nXeyZ6FuuMVbl+OUEMu4eEdH3BcEJaqBmqn7SPhptF8XNrsWRHdoFQjpu759K8dViSzYIz1ya9PK6sMbhoz8jWvy4duyuz2SX43XDX8DQ6Fp0FqSDLbrAoST03DvTr348y29w0a+C9EKMcofsiYX8K8ZwOAWJHr3qaVPtdltClpoznG7qK7p4dRabRnTnGsnF7nptr8eNUKOmoeGNIvUBIhWe2VxGp7KD0FWx8fplLBvA2hMcgk/ZkUkjp9a8a8mckf6NMoHtU9naSSzjzYpML8xZuMClOUd7ExoSlK1j2W++ONw+kGSLwtpGn3jHMUqRKHT/dPUUtv8ebeGJd/hfRnYDBY2aE14pez/a7osDvhTiMMMVCeWOR8tQqMZa2N6laEHyxR7pd/HKbyRcW3hrTJ0XJ8s2y7Is/xAVhWPx68VfaNupafpl9YqcxWzWylUHoo7V5lplwIn8iViIJflkx2HakubK5S4aJIJWXrGyJnI+tODUW4vYKtJVYc9NHsTfH+VpFz4D0c85BNuuRU9l8eWuLiR7nwLo4gxgubZT+FeJC0uyCPstzk9ySKtXT/Y7OOzCSLI/zNk0pRg9EkTSoOL55rRHs0nx403IU+CdFOOmbNOKI/jlZvFti8D6K2MgD7ImOeteFcnksc0sJaOVGUtknn5uKHSSVmVHEqTu1oe2SfHy5VvKk8D6MYzx81qpAFVLP4836yOZvCmmzRD7kckKlVHsO1eV30L3Nit5Ex8pW2tlsc1BYWV9qMgh06wu7luhMakim3TjG8tLGFWjadl1PX5Pj1fTmKOLwbpCAPkYtl4qS7+Od3BqS7tI0qOBhmSD7IpRvqO9chofws8e3ZE9tpUC5GAJrjafypmsfC34hWDtNe6ZbMfSKTfxXC8xwV7KrH7zelRlThdwZ0N58Q9Z8Z67ZaLYyRabZ3cuQtqgjIQ9V47H0r134z3MWh/Dez0SJiPORY07cL2HtXjn7Puj2Nr8Ro7jxOTYSQjEMdwu0E/jXT/HvX/7W8XfZY7hZLSzG5AvQZ6189mcHjMwp04/Ctbm8akYUXfRnk2rX6QXflbsbVAorlNbuXn1OeSNsruwOaK+7p0EoJHgSndlcNtXPcGu+8GazNbx299C37+1kH1xXAMOSa0vD2oGx1BSx+SX5Wz0ozDCrEUXBlUJ8krn2F4lsLT4nfCkrGVN6sYcEdQV5r5OvILmC8mtrqMxS20hUqRjIr274FeMRomrjSLycLYXJ+Ut2/GmftIeADbTf8JfosJeCUbp0Xnd/hXwmS4uWV4yWErfDLY9nFU1iKanDc8P2jAOeSc0m945gYzjB7Uzzc/MsRIIGPb2p8cbIx3HLEZr71pWtc8uLcdUWPttx/wA9W/KnRXU0jMjSH5lxk1W/E0YOM54BzUOlF6GkMVNSuVrmNLZxE0hOTnNNq7KIbkDKjzBxmoxaplv9IBx04rBaaM2lTcndMitoDPKFLbUHLH2q1Jqdz57RW88giRcZHelmVbTTkki5eZtkh68VnsAoUAkAnjBqOVSZvUqOhBQjuyyNRvlRZPtbvg421NqKPNEl6SzDGGJ7ZqiSVlAGNx4J9qtaUqzzTWTSuluVLkk5ww6UOKhqFCrOpenIq01yxGM/KvJq35FsoG68yc/3aueH9FOteIrHS7VzL9ocBiP7ueaJ4iNOLnLZGUsNNe6mdb8J/AV94vlPnK8Okp88pI6j2r6L8M+HdH8OWiWukWSxFRzKy9an8P6TZ6HokGkWcXlw2yjKg/Mze571auJYrWMR3VykJJztd+1fj2cZ1iMfXcKTdj6PD4eMIp1CZizElv8AvoCkBA/5aE/UV5h47+MeleGdc/sqCwN/hN29JcAe1WPhz8WdK8YajLZmzWwZehklrm/1ezGNL2/K7CWPw7nyJnYeJPDOjeILdrfULNXdh8txEMSRmvnL4r+F9c8FCX5pL3TpyRDOeWGOua+oreaO4VzbTpKygElG5rN8T6LZ+ItBvNLvIhKkqng9QR0we1deRZ1Xy/EqFbbzM8Zg4VoOVM+IIo0ZA2fvcmirvibTLrQddu9LcbfJkIUEcgdqK/dKWMp1IKS6nyEqLTaKDUjE/Z2PdTkUUVuzE7bwxcSzaUsrvl0wVbuK+rPhTO/iP4fPb6xtuYxEQAw9qKK/M+KklOLW9z38v+Bnyt8QbG20fxjd2NgnlwGQnaTnqayLgfulfuGAz7UUV9Tl0m6EG30OWaXNIjpGJHSiivTPPGqMHI60+QDHQUUVBtFvUms0DQTq3ICcZrOA4I9DxRRWT+M6Z6wiOTlGY9cVdhUQ6NJKgw5IyaKKiodGG6szd2XXIH5V6l+zJbQ3HxBnmlQM8EeY/aiivNzrTA1LdhYZt1Vc+k3AaFnP3mkyTXzB+0tr+r2/xA+zQX80cSqMKrYoor874JhGeN95X3PWzdtUNDy3zZZbp5ZZXd35LMcmnh5LS4EltLJE5U5Ktiiiv2JJX5eh8mvguezfssa1ql3rV9Bc3kssYiXAY5r6KPytEw4JfmiivxTjKMYZj7qtsfYZS26DufO3xu0ewk+Id87QjLKhOD7UUUV9vgJy+rU9ei/I8molzs//2Q==" alt="Logo Barcode" class="w-9 h-9 rounded-lg object-cover border border-amber-400 bg-slate-900 shrink-0">
                         <div class="min-w-0">
                             <p class="text-xs font-extrabold text-slate-800 truncate">Logo Tengah Barcode & QR KMC</p>
-                            <p class="text-[11px] text-slate-600 font-medium truncate">Diisi Admin 1x, otomatis tampil di semua Barcode & KTA member</p>
+                            <p class="text-[11px] text-slate-600 font-medium truncate">Diisi Admin 1x, otomatis tampil di semua Barcode & KTA</p>
                         </div>
                     </div>
                     <button onclick="gantiLogoBarcode()" class="bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 font-bold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0 shadow-sm transition">
@@ -492,29 +516,41 @@
             </div>
         </section>
 
-        <!-- ==================== TAB 7: SETEL (PENGATURAN & CLOUD SYNC) ==================== -->
+        <!-- ==================== TAB 7: SETEL (PENGATURAN & CLOUD SYNC HIGH-SCALE) ==================== -->
         <section id="tab-setel" class="hidden space-y-3.5">
-            <!-- Status Mode Akses -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
                 <div class="flex items-center justify-between">
                     <div>
-                        <h2 class="text-base font-extrabold text-slate-900">Pengaturan & Sinkronisasi Cloud</h2>
-                        <p class="text-xs text-slate-600 font-medium">Kelola koneksi Spreadsheet, Link Anggota, & Keamanan Admin.</p>
+                        <h2 class="text-base font-extrabold text-slate-900">Pengaturan & Database Multi-User</h2>
+                        <p class="text-xs text-slate-600 font-medium">Optimasi 50–100+ HP (Android & iPhone), Mode Offline & Cloud.</p>
                     </div>
                     <span id="badge-mode-setel" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700">Mode Member</span>
                 </div>
 
-                <!-- 1. Koneksi Google Spreadsheet (Apps Script) -->
+                <!-- 0. STATUS DIAGNOSTIK OFFLINE & KONEKSI -->
+                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5 text-[11px]">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-emerald-950"><i class="fa-solid fa-bolt text-emerald-600 mr-1"></i>Status Mesin Multi-User & Offline</span>
+                        <span id="diag-status-net" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[10px]">ONLINE</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pt-1 text-slate-700 font-semibold">
+                        <div>Memori Offline: <strong id="diag-storage-type" class="text-slate-900">IndexedDB</strong></div>
+                        <div>Ukuran Data: <strong id="diag-data-size" class="text-slate-900">0 KB</strong></div>
+                        <div class="col-span-2">Sinkron Terakhir: <strong id="diag-last-sync" class="text-slate-900">Belum pernah</strong></div>
+                    </div>
+                </div>
+
+                <!-- 1. Koneksi Google Spreadsheet (Apps Script High-Scale Cache) -->
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
                             <i class="fa-solid fa-cloud text-emerald-600"></i>
-                            <span>URL Google Apps Script (Cloud Spreadsheet)</span>
+                            <span>URL Google Apps Script (100+ HP Cepat)</span>
                         </h3>
-                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">24 Jam Nonstop</span>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">RAM Cache + Lock</span>
                     </div>
                     <p class="text-[11px] text-slate-600 font-medium leading-relaxed">
-                        Server Google Spreadsheet aktif otomatis 24 jam di cloud (laptop/HP Admin tidak perlu menyala terus). Tempel URL Web App <code class="bg-white px-1 py-0.5 rounded border">/exec</code> di bawah:
+                        Tempel URL Web App <code class="bg-white px-1 py-0.5 rounded border">/exec</code> dari Kode Script terbaru (menggunakan <strong>CacheService + LockService</strong> agar 50–100+ HP Android & iPhone tidak error saat akses bersamaan):
                     </p>
                     <input type="url" id="input-script-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-amber-500">
                     
@@ -523,7 +559,7 @@
                             <i class="fa-solid fa-floppy-disk"></i>
                             <span>Simpan & Sync</span>
                         </button>
-                        <button onclick="muatDariSpreadsheet(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+                        <button onclick="muatDariSpreadsheet(false, true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-cloud-arrow-down"></i>
                             <span>Ambil Data Cloud</span>
                         </button>
@@ -541,7 +577,7 @@
                         <span>Bagikan ke Member & Update GitHub (`index.html`)</span>
                     </h3>
                     <p class="text-[11px] text-slate-700 font-medium leading-relaxed">
-                        Gunakan tombol di bawah agar saat Anda meng-update <code class="bg-white px-1 rounded">index.html</code> di GitHub atau mengirim link ke grup WA, <strong>seluruh data 22 anggota & saldo kas Rp 520.000 otomatis ikut terbawa</strong> dan langsung tampil di HP semua member:
+                        Begitu member membuka link di HP Android atau iPhone, data otomatis tersimpan permanen di memori offline (IndexedDB) sehingga <strong>bisa dibuka kapan saja meski tanpa sinyal internet</strong>:
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <button onclick="salinLinkBagikanAnggota()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
@@ -550,7 +586,7 @@
                         </button>
                         <button onclick="salinKodeHTMLGitHub()" class="bg-slate-900 hover:bg-slate-800 text-yellow-400 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
                             <i class="fa-brands fa-github text-sm"></i>
-                            <span>Salin HTML GitHub (Terisi Data)</span>
+                            <span>Salin HTML GitHub</span>
                         </button>
                     </div>
                     <button onclick="unduhIndexHTMLSiapUpload()" class="w-full bg-white hover:bg-amber-100 text-slate-900 border border-amber-300 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
@@ -565,9 +601,6 @@
                         <i class="fa-solid fa-rotate-left text-blue-600"></i>
                         <span>Pulihkan Data dari Spreadsheet (.xlsx) / JSON</span>
                     </h3>
-                    <p class="text-[11px] text-slate-600 font-medium">
-                        Jika data di HP/laptop sempat kosong setelah update HTML, unggah file Excel (<code class="bg-white px-1 rounded">.xlsx</code>) yang diunduh dari Google Spreadsheet untuk mengembalikan seluruh data semula:
-                    </p>
                     <div class="grid grid-cols-2 gap-2">
                         <button onclick="document.getElementById('input-restore-xlsx').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-file-excel"></i>
@@ -581,11 +614,11 @@
                     <input type="file" id="input-restore-xlsx" accept=".xlsx,.xls,.json" class="hidden" onchange="pulihkanDariFile(event)">
                 </div>
 
-                <!-- 4. Khusus Admin: Nominal Iuran, Ganti PIN Admin & Kode Script -->
+                <!-- 4. Khusus Admin: Nominal Iuran, Ganti PIN Admin & Kode Script High-Scale -->
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                     <h3 class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
                         <i class="fa-solid fa-shield-halved text-amber-600"></i>
-                        <span>Keamanan Admin & Kode Apps Script</span>
+                        <span>Keamanan Admin & Kode Apps Script v3 (100+ User)</span>
                     </h3>
 
                     <div class="flex items-center gap-2">
@@ -603,7 +636,7 @@
                         </button>
                         <button onclick="bukaModalKodeScript()" class="bg-slate-900 hover:bg-slate-800 text-yellow-400 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-code"></i>
-                            <span>Kode Script (Khusus Admin)</span>
+                            <span>Kode Script v3 (Khusus Admin)</span>
                         </button>
                     </div>
                 </div>
@@ -612,7 +645,7 @@
 
     </main>
 
-    <!-- NAVIGASI BAWAH (7 ITEM DENGAN TEKS JELAS & TIDAK TERPOTONG DI HP) -->
+    <!-- NAVIGASI BAWAH (7 ITEM DENGAN TEKS JELAS & TIDAK TERPOTONG DI ANDROID & IPHONE) -->
     <nav class="bottom-nav-bar no-print">
         <div class="flex items-center justify-between max-w-md mx-auto">
             <button onclick="switchTab('dasbor')" id="nav-dasbor" class="nav-item active">
@@ -734,12 +767,12 @@
             </div>
         </div>
 
-        <!-- Upload Foto Pribadi & Foto Motor -->
+        <!-- Upload Foto Pribadi & Foto Motor (Kompresi Optimal untuk 100+ User) -->
         <div class="grid grid-cols-2 gap-2.5 pt-1">
             <div class="p-2.5 border border-slate-200 rounded-xl bg-slate-50 text-center space-y-1.5">
                 <p class="text-[11px] font-extrabold text-slate-700">Foto Pribadi</p>
                 <img id="prev_foto_pribadi" src="https://ui-avatars.com/api/?name=Member+KMC&background=0f172a&color=facc15" alt="Foto Pribadi" class="w-16 h-16 rounded-xl object-cover mx-auto border border-slate-300">
-                <input type="file" id="f_foto_file" accept="image/*" class="hidden" onchange="kompresGambarInput(event, 'prev_foto_pribadi', 320)">
+                <input type="file" id="f_foto_file" accept="image/*" class="hidden" onchange="kompresGambarInput(event, 'prev_foto_pribadi', 240)">
                 <button type="button" onclick="document.getElementById('f_foto_file').click()" class="w-full py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-amber-50">
                     <i class="fa-solid fa-camera mr-1 text-amber-600"></i>Pilih Foto
                 </button>
@@ -747,7 +780,7 @@
             <div class="p-2.5 border border-slate-200 rounded-xl bg-slate-50 text-center space-y-1.5">
                 <p class="text-[11px] font-extrabold text-slate-700">Foto Motor RX-King</p>
                 <img id="prev_foto_motor" src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=300&q=60" alt="Foto Motor" class="w-16 h-16 rounded-xl object-cover mx-auto border border-slate-300">
-                <input type="file" id="f_motor_file" accept="image/*" class="hidden" onchange="kompresGambarInput(event, 'prev_foto_motor', 360)">
+                <input type="file" id="f_motor_file" accept="image/*" class="hidden" onchange="kompresGambarInput(event, 'prev_foto_motor', 320)">
                 <button type="button" onclick="document.getElementById('f_motor_file').click()" class="w-full py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-amber-50">
                     <i class="fa-solid fa-motorcycle mr-1 text-amber-600"></i>Foto Motor
                 </button>
@@ -761,7 +794,7 @@
     </div>
 </div>
 
-<!-- 3. MODAL BIODATA LENGKAP ANGGOTA (MUNCUL SAAT KLIK NAMA ANGGOTA) -->
+<!-- 3. MODAL BIODATA LENGKAP ANGGOTA -->
 <div id="modal-biodata-anggota" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 shadow-2xl border border-slate-200 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -775,7 +808,7 @@
     </div>
 </div>
 
-<!-- 4. MODAL KTA DIGITAL UKURAN IDENTITAS [KTP] + BARCODE BERLOGO KMC + TOMBOL EDIT ATAS PERSETUJUAN ADMIN -->
+<!-- 4. MODAL KTA DIGITAL UKURAN IDENTITAS [KTP] + BARCODE BERLOGO KMC + EDIT ATAS PERSETUJUAN ADMIN -->
 <div id="modal-kta-digital" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-4 shadow-2xl border border-slate-200 space-y-3.5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -837,7 +870,6 @@
             <input type="text" id="k_ket" placeholder="Contoh: Iuran Kopdar / Konsumsi Touring / Cetak Stiker" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900">
         </div>
 
-        <!-- Upload Bukti Nota Transaksi (Pemasukan maupun Pengeluaran) -->
         <div class="p-3 border border-dashed border-amber-400 rounded-xl bg-amber-50/50 space-y-2">
             <div class="flex items-center justify-between">
                 <div>
@@ -951,14 +983,111 @@
 </div>
 
 <!-- TOAST NOTIFIKASI -->
-<div id="toast-kmc" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-xl border border-yellow-400/60 text-xs font-extrabold items-center gap-2">
-    <i class="fa-solid fa-circle-check text-yellow-400"></i>
-    <span id="toast-text">Tersimpan</span>
+<div id="toast-kmc" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-xl border border-yellow-400/60 text-xs font-extrabold items-center gap-2 max-w-[90vw]">
+    <i class="fa-solid fa-circle-check text-yellow-400 shrink-0"></i>
+    <span id="toast-text" class="truncate">Tersimpan</span>
 </div>
 
 <script>
 // ============================================================================
-// KONFIGURASI DEFAULT & DATA AWAL SESUAI SCREENSHOT LIVE USER (22 ANGGOTA & KAS Rp 520.000)
+// 1. MESIN STORAGE OFFLINE-FIRST BERKAPASITAS BESAR (IndexedDB + Fallback localStorage)
+//    Mengatasi batas 5MB localStorage di iPhone Safari & Android Chrome!
+// ============================================================================
+const KMCStorage = (function() {
+    const DB_NAME = "KMC_Minut_OfflineDB_v3";
+    const STORE_NAME = "kv_store";
+    let dbPromise = null;
+    let activeEngine = "IndexedDB";
+
+    function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+            if (!("indexedDB" in window)) {
+                activeEngine = "localStorage";
+                resolve(null);
+                return;
+            }
+            try {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+                req.onsuccess = (e) => {
+                    activeEngine = "IndexedDB (Android/iOS)";
+                    resolve(e.target.result);
+                };
+                req.onerror = () => {
+                    activeEngine = "localStorage";
+                    resolve(null);
+                };
+            } catch (err) {
+                activeEngine = "localStorage";
+                resolve(null);
+            }
+        });
+        return dbPromise;
+    }
+
+    async function setItem(key, value) {
+        const db = await openDB();
+        if (db) {
+            try {
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, "readwrite");
+                    tx.objectStore(STORE_NAME).put(value, key);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                });
+                return true;
+            } catch (e) {
+                console.warn("IndexedDB write error, fallback localStorage:", e);
+            }
+        }
+        try {
+            localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+            return true;
+        } catch (e) {
+            console.warn("localStorage penuh:", e);
+            return false;
+        }
+    }
+
+    async function getItem(key) {
+        const db = await openDB();
+        if (db) {
+            try {
+                const val = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, "readonly");
+                    const req = tx.objectStore(STORE_NAME).get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+                if (val !== undefined && val !== null) return val;
+            } catch (e) {
+                console.warn("IndexedDB read error:", e);
+            }
+        }
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            try { return JSON.parse(raw); } catch (_) { return raw; }
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function getEngineName() {
+        return activeEngine;
+    }
+
+    return { setItem, getItem, getEngineName };
+})();
+
+// ============================================================================
+// 2. KONFIGURASI DEFAULT & DATA AWAL
 // ============================================================================
 const DEFAULT_LOGO_URI = "data:image/jpeg;base64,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";
 const EMBEDDED_CLOUD_URL = "";
@@ -1020,12 +1149,57 @@ let dataAgenda = [
 ];
 let nominalIuranWajib = 25000;
 let adminPin = "1350";
+let localDataVersion = "";
+let lastSyncTimeText = "Belum disinkron";
+let hasPendingSync = false;
+let isSyncingNow = false;
 let isAdmin = false;
 let pendingAdminCallback = null;
 let tempNotaKasBase64 = "";
 
-// Pastikan setiap anggota memiliki struktur iuran 12 bulan independen
+
+// ============================================================================
+// PENGURUTAN OTOMATIS ANGGOTA:
+// Penasehat -> Ketua -> Wakil Ketua -> Sekretaris -> Bendahara -> Nomor Regis Paling Awal
+// ============================================================================
+const URUTAN_JABATAN_UTAMA = {
+    "penasehat": 1,
+    "ketua": 2,
+    "ketua umum": 2,
+    "wakil ketua": 3,
+    "sekretaris": 4,
+    "bendahara": 5
+};
+
+function ambilAngkaRegis(idStr) {
+    const str = String(idStr || "").trim();
+    const match = str.match(/\d+/);
+    return match ? parseInt(match[0], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+function bandingkanUrutanAnggota(a, b) {
+    const jabA = String(a?.jabatan || "").trim().toLowerCase();
+    const jabB = String(b?.jabatan || "").trim().toLowerCase();
+    const prioA = URUTAN_JABATAN_UTAMA[jabA] || 99;
+    const prioB = URUTAN_JABATAN_UTAMA[jabB] || 99;
+
+    if (prioA !== prioB) return prioA - prioB;
+
+    const numA = ambilAngkaRegis(a?.id);
+    const numB = ambilAngkaRegis(b?.id);
+    if (numA !== numB) return numA - numB;
+
+    return String(a?.id || "").localeCompare(String(b?.id || ""), "id", { numeric: true, sensitivity: "base" });
+}
+
+function urutkanDataAnggota() {
+    if (Array.isArray(dataAnggota)) {
+        dataAnggota.sort(bandingkanUrutanAnggota);
+    }
+}
+
 function pastikanStrukturIuran() {
+    urutkanDataAnggota();
     const thn = document.getElementById("select-tahun-iuran")?.value || "2026";
     if (!dataIuran[thn]) dataIuran[thn] = {};
     dataAnggota.forEach(a => {
@@ -1035,46 +1209,67 @@ function pastikanStrukturIuran() {
     });
 }
 
-// ============================================================================
-// PENYIMPANAN LOKAL & SINKRONISASI CLOUD SPREADSHEET
-// ============================================================================
-function simpanLokal() {
-    try {
-        const state = {
-            infoKlub,
-            dataAnggota,
-            dataProspek,
-            riwayatKeuangan,
-            dataIuran,
-            dataAgenda,
-            nominalIuranWajib,
-            adminPin,
-            updatedAt: new Date().toISOString()
-        };
-        localStorage.setItem("kmc_app_state_v2", JSON.stringify(state));
-    } catch (e) {
-        console.warn("Penyimpanan lokal penuh atau dibatasi:", e);
-    }
+function kumpulkanStateAplikasi() {
+    return {
+        infoKlub,
+        dataAnggota,
+        dataProspek,
+        riwayatKeuangan,
+        dataIuran,
+        dataAgenda,
+        nominalIuranWajib,
+        adminPin,
+        updatedAt: localDataVersion || new Date().toISOString()
+    };
 }
 
-function muatLokal() {
-    try {
-        if (EMBEDDED_SNAPSHOT_DATA && typeof EMBEDDED_SNAPSHOT_DATA === "object") {
-            terapkanStateData(EMBEDDED_SNAPSHOT_DATA);
-        }
-        const raw = localStorage.getItem("kmc_app_state_v2");
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            terapkanStateData(parsed);
-        }
-        const savedUrl = localStorage.getItem("kmc_script_url") || EMBEDDED_CLOUD_URL;
-        if (savedUrl && document.getElementById("input-script-url")) {
-            document.getElementById("input-script-url").value = savedUrl;
-        }
-    } catch (e) {
-        console.warn("Gagal memuat state lokal:", e);
+// ============================================================================
+// 3. SIMPAN & MUAT OFFLINE (IndexedDB) + SMART CLOUD SYNC (50-100+ USER)
+// ============================================================================
+async function simpanLokal(tandaiPerubahanBaru = false) {
+    if (tandaiPerubahanBaru) {
+        localDataVersion = new Date().toISOString();
+    }
+    const state = kumpulkanStateAplikasi();
+    await KMCStorage.setItem("kmc_app_state_v3", state);
+    await KMCStorage.setItem("kmc_pending_sync", hasPendingSync ? "1" : "0");
+    await KMCStorage.setItem("kmc_last_sync", lastSyncTimeText);
+    perbaruiDiagnostikOffline(state);
+}
+
+async function muatLokal() {
+    if (EMBEDDED_SNAPSHOT_DATA && typeof EMBEDDED_SNAPSHOT_DATA === "object") {
+        terapkanStateData(EMBEDDED_SNAPSHOT_DATA);
+    }
+    // Cek IndexedDB v3 dulu, lalu migrasi otomatis dari localStorage v2 jika ada
+    let saved = await KMCStorage.getItem("kmc_app_state_v3");
+    if (!saved) {
+        try {
+            const legacyRaw = localStorage.getItem("kmc_app_state_v2");
+            if (legacyRaw) {
+                saved = JSON.parse(legacyRaw);
+                await KMCStorage.setItem("kmc_app_state_v3", saved);
+            }
+        } catch (e) {}
+    }
+    if (saved && typeof saved === "object") {
+        terapkanStateData(saved);
+    }
+    const pendingFlag = await KMCStorage.getItem("kmc_pending_sync");
+    hasPendingSync = pendingFlag === "1";
+
+    const savedSyncTxt = await KMCStorage.getItem("kmc_last_sync");
+    if (savedSyncTxt) lastSyncTimeText = String(savedSyncTxt);
+
+    let savedUrl = await KMCStorage.getItem("kmc_script_url");
+    if (!savedUrl) {
+        try { savedUrl = localStorage.getItem("kmc_script_url") || EMBEDDED_CLOUD_URL; } catch (e) { savedUrl = EMBEDDED_CLOUD_URL; }
+    }
+    if (savedUrl && document.getElementById("input-script-url")) {
+        document.getElementById("input-script-url").value = savedUrl;
     }
     pastikanStrukturIuran();
+    perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
 }
 
 function terapkanStateData(parsed) {
@@ -1096,15 +1291,64 @@ function terapkanStateData(parsed) {
     if (Array.isArray(parsed.dataAgenda) && parsed.dataAgenda.length > 0) dataAgenda = parsed.dataAgenda;
     if (parsed.nominalIuranWajib) nominalIuranWajib = Number(parsed.nominalIuranWajib) || 25000;
     if (parsed.adminPin) adminPin = String(parsed.adminPin);
+    if (parsed.updatedAt) localDataVersion = String(parsed.updatedAt);
 }
 
 function ambilUrlCloudAktif() {
+    const inputVal = document.getElementById("input-script-url")?.value?.trim();
+    if (inputVal) return inputVal;
     try {
-        const inputVal = document.getElementById("input-script-url")?.value?.trim();
-        if (inputVal) return inputVal;
         return localStorage.getItem("kmc_script_url") || EMBEDDED_CLOUD_URL || "";
     } catch (e) {
         return EMBEDDED_CLOUD_URL || "";
+    }
+}
+
+function perbaruiDiagnostikOffline(stateObj) {
+    const netEl = document.getElementById("diag-status-net");
+    const storeEl = document.getElementById("diag-storage-type");
+    const sizeEl = document.getElementById("diag-data-size");
+    const syncEl = document.getElementById("diag-last-sync");
+
+    const online = navigator.onLine !== false;
+    if (netEl) {
+        netEl.textContent = online ? "ONLINE" : "OFFLINE";
+        netEl.className = online
+            ? "px-2 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[10px]"
+            : "px-2 py-0.5 rounded-full bg-amber-600 text-white font-extrabold text-[10px]";
+    }
+    if (storeEl) storeEl.textContent = KMCStorage.getEngineName();
+    if (sizeEl && stateObj) {
+        const kb = Math.round((JSON.stringify(stateObj).length / 1024) * 10) / 10;
+        sizeEl.textContent = kb > 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb} KB`;
+    }
+    if (syncEl) syncEl.textContent = lastSyncTimeText;
+    perbaruiBannerKoneksi();
+}
+
+function perbaruiBannerKoneksi() {
+    const banner = document.getElementById("banner-koneksi");
+    const icon = document.getElementById("banner-koneksi-icon");
+    const teks = document.getElementById("banner-koneksi-teks");
+    const btn = document.getElementById("banner-koneksi-btn");
+    if (!banner) return;
+
+    const online = navigator.onLine !== false;
+    if (!online) {
+        banner.className = "px-3.5 py-1.5 text-[11px] font-bold flex items-center justify-between gap-2 border-b bg-amber-100 text-amber-950 border-amber-300";
+        icon.className = "fa-solid fa-wifi text-amber-700";
+        teks.textContent = hasPendingSync
+            ? "Mode Offline • Perubahan Admin tersimpan lokal & akan otomatis dikirim saat online"
+            : "Mode Offline • Menampilkan data tersimpan di HP (Bisa dilihat tanpa internet)";
+        btn.classList.add("hidden");
+    } else if (hasPendingSync) {
+        banner.className = "px-3.5 py-1.5 text-[11px] font-bold flex items-center justify-between gap-2 border-b bg-blue-100 text-blue-950 border-blue-300";
+        icon.className = "fa-solid fa-cloud-arrow-up text-blue-700";
+        teks.textContent = "Ada perubahan offline belum terkirim ke Spreadsheet";
+        btn.classList.remove("hidden");
+        btn.textContent = "Kirim Sekarang";
+    } else {
+        banner.className = "hidden";
     }
 }
 
@@ -1112,6 +1356,7 @@ function updateIndikatorCloud(status, teks) {
     const icon = document.getElementById("icon-cloud-header");
     const label = document.getElementById("label-cloud-header");
     const dashSync = document.getElementById("dash-sync-status");
+    const dashIcon = document.getElementById("dash-sync-icon");
     if (!icon || !label) return;
 
     if (status === "loading") {
@@ -1120,127 +1365,216 @@ function updateIndikatorCloud(status, teks) {
         if (dashSync) dashSync.textContent = "Menyinkronkan Cloud...";
     } else if (status === "ok") {
         icon.className = "fa-solid fa-circle-check text-[11px] text-emerald-400";
-        label.textContent = "Cloud OK";
-        if (dashSync) dashSync.textContent = teks || "Tersinkron ke Cloud";
-    } else if (status === "error") {
-        icon.className = "fa-solid fa-triangle-exclamation text-[11px] text-rose-400";
-        label.textContent = "Lokal";
-        if (dashSync) dashSync.textContent = teks || "Tersimpan di Perangkat";
+        label.textContent = "Online";
+        if (dashSync) dashSync.textContent = teks || "Tersinkron & Siap Offline";
+        if (dashIcon) dashIcon.className = "fa-solid fa-circle-check text-emerald-400";
+    } else if (status === "offline") {
+        icon.className = "fa-solid fa-database text-[11px] text-amber-300";
+        label.textContent = "Offline";
+        if (dashSync) dashSync.textContent = teks || "Mode Offline (Tersimpan)";
+        if (dashIcon) dashIcon.className = "fa-solid fa-database text-amber-400";
     } else {
         icon.className = "fa-solid fa-arrows-rotate text-[11px] text-emerald-300";
         label.textContent = "Sync";
     }
 }
 
-async function backupToSpreadsheet(tampilkanToast = false) {
-    simpanLokal();
-    const scriptUrl = ambilUrlCloudAktif();
-    if (!scriptUrl) {
-        if (tampilkanToast) tampilToast("URL Google Apps Script belum diisi di menu Setel");
-        return;
-    }
-    updateIndikatorCloud("loading");
-    const payload = {
-        action: "save",
-        infoKlub,
-        dataAnggota,
-        dataProspek,
-        riwayatKeuangan,
-        dataIuran,
-        dataAgenda,
-        nominalIuranWajib,
-        adminPin,
-        updatedAt: new Date().toISOString()
-    };
+// Fetch dengan Timeout (AbortController) agar tidak menggantung di iPhone / 4G lemah
+async function fetchDenganTimeout(url, options = {}, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        await fetch(scriptUrl, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
-        });
-        updateIndikatorCloud("ok", "Tersimpan Otomatis");
-        if (tampilkanToast) tampilToast("Data berhasil dikirim ke Google Spreadsheet!");
-    } catch (e) {
-        updateIndikatorCloud("error", "Tersimpan Lokal");
-        if (tampilkanToast) tampilToast("Gagal konek Cloud, data tetap aman di HP ini.");
-    }
-}
-
-async function muatDariSpreadsheet(silent = true) {
-    const scriptUrl = ambilUrlCloudAktif();
-    if (!scriptUrl) {
-        if (!silent) tampilToast("Masukkan URL Google Apps Script di tab Setel terlebih dahulu.");
-        return;
-    }
-    updateIndikatorCloud("loading");
-    try {
-        const sep = scriptUrl.includes("?") ? "&" : "?";
-        const res = await fetch(scriptUrl + sep + "action=load&t=" + Date.now(), { method: "GET" });
-        const json = await res.json();
-        const sumber = (json && json.data) ? json.data : json;
-        if (sumber && (Array.isArray(sumber.dataAnggota) || sumber.infoKlub)) {
-            terapkanStateData(sumber);
-            pastikanStrukturIuran();
-            simpanLokal();
-            renderSemua();
-            updateIndikatorCloud("ok", "Tersinkron Cloud");
-            if (!silent) tampilToast("Data terbaru berhasil dimuat dari Spreadsheet!");
-            return;
-        }
-        throw new Error("Format respons kosong");
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return response;
     } catch (err) {
-        // Fallback JSONP untuk browser in-app WhatsApp / mobile
-        try {
-            await muatViaJSONP(scriptUrl);
-            updateIndikatorCloud("ok", "Tersinkron Cloud");
-            if (!silent) tampilToast("Data berhasil disinkronkan dari Cloud!");
-        } catch (err2) {
-            updateIndikatorCloud("error", "Tersimpan Otomatis");
-            if (!silent) tampilToast("Menggunakan data tersimpan di perangkat.");
-        }
+        clearTimeout(id);
+        throw err;
     }
 }
 
-function muatViaJSONP(scriptUrl) {
+// JSONP dengan Timeout yang sangat handal untuk Safari iPhone & In-App Browser WhatsApp
+function panggilJSONP(url, timeoutMs = 10000) {
     return new Promise((resolve, reject) => {
-        const cbName = "kmcJsonpCb_" + Date.now();
+        const cbName = "kmcCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const script = document.createElement("script");
         const timer = setTimeout(() => {
             delete window[cbName];
             script.remove();
-            reject(new Error("Timeout JSONP"));
-        }, 8000);
+            reject(new Error("JSONP Timeout"));
+        }, timeoutMs);
 
         window[cbName] = function(resp) {
             clearTimeout(timer);
             delete window[cbName];
             script.remove();
-            const sumber = (resp && resp.data) ? resp.data : resp;
-            if (sumber && (Array.isArray(sumber.dataAnggota) || sumber.infoKlub)) {
-                terapkanStateData(sumber);
-                pastikanStrukturIuran();
-                simpanLokal();
-                renderSemua();
-                resolve(true);
-            } else {
-                reject(new Error("Data kosong"));
-            }
+            resolve(resp);
         };
-        const sep = scriptUrl.includes("?") ? "&" : "?";
-        script.src = `${scriptUrl}${sep}action=load&callback=${cbName}&t=${Date.now()}`;
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${cbName}&t=${Date.now()}`;
+        script.async = true;
         script.onerror = () => {
             clearTimeout(timer);
             delete window[cbName];
             script.remove();
-            reject(new Error("Script error"));
+            reject(new Error("JSONP Error"));
         };
         document.body.appendChild(script);
     });
 }
 
+// Kirim / Backup Data ke Spreadsheet (Dengan Antrean Offline & Retry Otomatis)
+async function backupToSpreadsheet(tampilkanToast = false) {
+    hasPendingSync = true;
+    await simpanLokal(true);
+
+    const scriptUrl = ambilUrlCloudAktif();
+    if (!scriptUrl) {
+        hasPendingSync = false;
+        await simpanLokal(false);
+        if (tampilkanToast) tampilToast("URL Google Apps Script belum diisi di menu Setel");
+        return;
+    }
+
+    if (navigator.onLine === false) {
+        updateIndikatorCloud("offline", "Menunggu Sinyal (Offline)");
+        perbaruiBannerKoneksi();
+        if (tampilkanToast) tampilToast("Sedang Offline. Data aman di HP & otomatis terkirim saat sinyal kembali!");
+        return;
+    }
+
+    updateIndikatorCloud("loading");
+    const payload = Object.assign({ action: "save" }, kumpulkanStateAplikasi());
+
+    let sukses = false;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+            await fetchDenganTimeout(scriptUrl, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            }, 15000);
+            sukses = true;
+            break;
+        } catch (e) {
+            await new Promise(r => setTimeout(r, attempt * 1200));
+        }
+    }
+
+    if (sukses) {
+        hasPendingSync = false;
+        lastSyncTimeText = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WITA (Terkirim)";
+        await simpanLokal(false);
+        updateIndikatorCloud("ok", "Tersinkron & Siap Offline");
+        if (tampilkanToast) tampilToast("Data berhasil disimpan ke Google Spreadsheet!");
+    } else {
+        updateIndikatorCloud("offline", "Tersimpan di HP (Pending)");
+        perbaruiBannerKoneksi();
+        if (tampilkanToast) tampilToast("Koneksi lambat. Data tetap aman di HP & akan dikirim ulang otomatis.");
+    }
+}
+
+// Ambil Data dari Spreadsheet (Cek Versi Ringan + Retry Backoff + JSONP Fallback untuk iPhone/Android)
+async function muatDariSpreadsheet(silent = true, paksaPenuh = false) {
+    if (isSyncingNow) return;
+    const scriptUrl = ambilUrlCloudAktif();
+    if (!scriptUrl) {
+        if (!silent) tampilToast("Masukkan URL Google Apps Script di tab Setel terlebih dahulu.");
+        return;
+    }
+    if (navigator.onLine === false) {
+        updateIndikatorCloud("offline", "Mode Offline (Data Tersimpan)");
+        if (!silent) tampilToast("HP sedang offline. Menampilkan data tersimpan di memori HP.");
+        return;
+    }
+
+    // Jika ada perubahan offline dari Admin yang belum terkirim, kirim dulu agar tidak tertimpa!
+    if (hasPendingSync && !paksaPenuh) {
+        await backupToSpreadsheet(false);
+        return;
+    }
+
+    isSyncingNow = true;
+    updateIndikatorCloud("loading");
+
+    try {
+        // 1. Cek versi super ringan (80 byte) jika tidak dipaksa penuh agar 100+ HP hemat kuota & cepat
+        if (!paksaPenuh && localDataVersion) {
+            try {
+                const sepV = scriptUrl.includes("?") ? "&" : "?";
+                const verResp = await ambilJSONAtauJSONP(`${scriptUrl}${sepV}action=version`, 6000);
+                if (verResp && verResp.version && verResp.version === localDataVersion) {
+                    lastSyncTimeText = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WITA (Up-to-date)";
+                    await simpanLokal(false);
+                    updateIndikatorCloud("ok", "Data Terbaru & Siap Offline");
+                    isSyncingNow = false;
+                    if (!silent) tampilToast("Data di HP Anda sudah versi paling baru!");
+                    return;
+                }
+            } catch (_) {
+                // Lanjut ke full load jika endpoint lama belum mendukung action=version
+            }
+        }
+
+        // 2. Muat data penuh dengan Retry + Exponential Backoff (maks 3 kali percobaan)
+        const sep = scriptUrl.includes("?") ? "&" : "?";
+        let respData = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                respData = await ambilJSONAtauJSONP(`${scriptUrl}${sep}action=load`, 10000);
+                if (respData) break;
+            } catch (e) {
+                if (attempt < 3) {
+                    // Jeda acak + backoff agar 100 HP tidak menabrak server di detik yang sama
+                    const waitMs = attempt * 900 + Math.floor(Math.random() * 600);
+                    await new Promise(r => setTimeout(r, waitMs));
+                }
+            }
+        }
+
+        const sumber = (respData && respData.data) ? respData.data : respData;
+        if (sumber && (Array.isArray(sumber.dataAnggota) || sumber.infoKlub)) {
+            terapkanStateData(sumber);
+            pastikanStrukturIuran();
+            lastSyncTimeText = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WITA (Cloud OK)";
+            await simpanLokal(false);
+            renderSemua();
+            updateIndikatorCloud("ok", "Tersinkron & Siap Offline");
+            if (!silent) tampilToast("Data terbaru berhasil dimuat & disimpan untuk mode offline!");
+        } else {
+            updateIndikatorCloud("offline", "Mode Offline (Tersimpan)");
+            if (!silent) tampilToast("Database Cloud masih kosong / menggunakan data lokal HP.");
+        }
+    } catch (err) {
+        updateIndikatorCloud("offline", "Mode Offline (Tersimpan)");
+        if (!silent) tampilToast("Server sedang sibuk. Menampilkan data offline tersimpan di HP.");
+    } finally {
+        isSyncingNow = false;
+    }
+}
+
+async function ambilJSONAtauJSONP(url, timeoutMs) {
+    try {
+        const res = await fetchDenganTimeout(url + "&t=" + Date.now(), { method: "GET" }, timeoutMs);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+    } catch (fetchErr) {
+        // Fallback JSONP khusus Safari iPhone / In-App Browser WhatsApp yang memblokir CORS redirect
+        return await panggilJSONP(url, timeoutMs);
+    }
+}
+
+function sinkronisasiManual() {
+    if (hasPendingSync) {
+        backupToSpreadsheet(true);
+    } else {
+        muatDariSpreadsheet(false, true);
+    }
+}
+
 // ============================================================================
-// SISTEM AKSES ADMIN & PIN PENGURUS
+// 4. SISTEM AKSES ADMIN & PIN PENGURUS
 // ============================================================================
 function cekAkses(callbackJikaSukses) {
     if (isAdmin) {
@@ -1307,7 +1641,7 @@ function perbaruiTampilanStatusAdmin() {
 }
 
 // ============================================================================
-// RENDER UI UTAMA (DASBOR, MATRIKS IURAN, ANGGOTA, AGENDA, KAS)
+// 5. RENDER UI UTAMA (DASBOR, MATRIKS IURAN, ANGGOTA, AGENDA, KAS)
 // ============================================================================
 function formatRupiah(angka) {
     const n = Number(angka) || 0;
@@ -1323,7 +1657,6 @@ function renderHeaderKlub() {
 }
 
 function renderDasbor() {
-    // Hitung Saldo Kas
     let masuk = 0, keluar = 0;
     riwayatKeuangan.forEach(t => {
         if (t.jenis === "masuk") masuk += Number(t.nominal) || 0;
@@ -1335,12 +1668,10 @@ function renderDasbor() {
     document.getElementById("kas-total-masuk").textContent = formatRupiah(masuk);
     document.getElementById("kas-total-keluar").textContent = formatRupiah(keluar);
 
-    // Jumlah Anggota & Prospek
     document.getElementById("dash-jml-anggota").textContent = dataAnggota.length;
     document.getElementById("dash-jml-prospek").textContent = `${dataProspek.length} Prospek`;
 
-    // Status Iuran Bulan Berjalan (Nov / Bulan saat ini)
-    const bulanIdx = 10; // Nov sesuai screenshot (index 10)
+    const bulanIdx = 10;
     const thn = document.getElementById("select-tahun-iuran")?.value || "2026";
     pastikanStrukturIuran();
     let jmlLunas = 0;
@@ -1352,7 +1683,6 @@ function renderDasbor() {
     document.getElementById("dash-status-iuran").textContent = `${jmlLunas}/${dataAnggota.length} Lunas (${persen}%)`;
     document.getElementById("info-nominal-iuran").textContent = `Wajib: ${formatRupiah(nominalIuranWajib)}/bln`;
 
-    // Agenda Terdekat
     if (dataAgenda.length > 0) {
         const ag = dataAgenda[0];
         document.getElementById("dash-agenda-kat").textContent = ag.kategori || "AGENDA";
@@ -1365,6 +1695,7 @@ function renderDasbor() {
 }
 
 function renderMatriksIuran() {
+    urutkanDataAnggota();
     pastikanStrukturIuran();
     const thn = document.getElementById("select-tahun-iuran")?.value || "2026";
     const tbody = document.getElementById("tbody-matriks-iuran");
@@ -1394,9 +1725,6 @@ function renderMatriksIuran() {
     }).join("");
 }
 
-// ============================================================================
-// RENDER DAFTAR ANGGOTA (KLIK NAMA -> BIODATA LENGKAP, KTA UKURAN KTP, BARCODE LOGO KMC)
-// ============================================================================
 function warnaBadgeJabatan(jabatan) {
     const map = {
         "Ketua": "bg-amber-400 text-slate-950 border-amber-500",
@@ -1411,6 +1739,7 @@ function warnaBadgeJabatan(jabatan) {
 }
 
 function renderAnggota() {
+    urutkanDataAnggota();
     const q = (document.getElementById("cari-anggota")?.value || "").toLowerCase();
     const filterJab = document.getElementById("filter-jabatan")?.value || "SEMUA";
     const container = document.getElementById("list-anggota");
@@ -1438,9 +1767,8 @@ function renderAnggota() {
 
         return `<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-3">
             <div class="flex items-start justify-between gap-2.5">
-                <!-- Klik Foto atau Nama Membuka Biodata Lengkap -->
                 <div onclick="bukaModalBiodata(${idx})" class="flex items-start gap-3 min-w-0 flex-1 cursor-pointer group">
-                    <img src="${avatarUrl}" alt="${a.nama}" class="w-13 h-13 w-12 h-12 rounded-xl object-cover border-2 border-amber-400 shrink-0 shadow-sm">
+                    <img src="${avatarUrl}" alt="${a.nama}" loading="lazy" class="w-12 h-12 rounded-xl object-cover border-2 border-amber-400 shrink-0 shadow-sm">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${warnaBadgeJabatan(a.jabatan)}">${a.jabatan}</span>
@@ -1448,9 +1776,8 @@ function renderAnggota() {
                         </div>
                         <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-amber-600 transition mt-1 flex items-center gap-1">
                             <span class="truncate">${a.nama}</span>
-                            <i class="fa-solid fa-circle-info text-[11px] text-amber-500 shrink-0" title="Klik untuk lihat biodata"></i>
+                            <i class="fa-solid fa-circle-info text-[11px] text-amber-500 shrink-0"></i>
                         </h3>
-                        <!-- Tulisan Bawah Item Anggota Dibuat Sangat Jelas & Terbaca -->
                         <div class="mt-1 space-y-0.5 text-[11.5px] text-slate-700 font-semibold">
                             <p class="flex items-center gap-1.5"><i class="fa-solid fa-motorcycle text-amber-600 w-3.5 text-center"></i><span>${a.nopol || "-"}</span></p>
                             <p class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-emerald-600 w-3.5 text-center"></i><span>${a.telp || "-"}</span></p>
@@ -1459,7 +1786,6 @@ function renderAnggota() {
                     </div>
                 </div>
 
-                <!-- QR / Barcode Mini Berlogo KMC di Tengah -->
                 <div onclick="bukaModalKTA(${idx})" class="shrink-0 flex flex-col items-center cursor-pointer bg-slate-50 p-1.5 rounded-xl border border-slate-200 hover:border-amber-400 transition" title="Buka KTA & Barcode">
                     <div class="relative w-14 h-14 flex items-center justify-center bg-white rounded-lg p-1 border border-slate-200">
                         <div id="qr-item-${idx}" class="w-12 h-12 flex items-center justify-center"></div>
@@ -1469,7 +1795,6 @@ function renderAnggota() {
                 </div>
             </div>
 
-            <!-- Baris Tombol Aksi Anggota (Jelas & Lengkap) -->
             <div class="pt-2.5 border-t border-slate-100 grid grid-cols-4 gap-1.5">
                 <button onclick="bukaModalBiodata(${idx})" class="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold flex items-center justify-center gap-1">
                     <i class="fa-solid fa-id-badge text-blue-600"></i>
@@ -1491,7 +1816,7 @@ function renderAnggota() {
         </div>`;
     }).join("");
 
-    // Generate QR Code untuk tiap anggota
+    // Render QR secara bertahap agar HP dengan 100+ anggota tetap super mulus tanpa lag
     setTimeout(() => {
         hasil.forEach(({ a, idx }) => {
             const el = document.getElementById(`qr-item-${idx}`);
@@ -1515,7 +1840,7 @@ function teksDataBarcodeAnggota(a) {
 }
 
 // ============================================================================
-// BIODATA LENGKAP ANGGOTA & KTA UKURAN KTP (85.6mm x 54mm)
+// 6. BIODATA LENGKAP ANGGOTA & KTA UKURAN KTP (85.6mm x 54mm)
 // ============================================================================
 function bukaModalBiodata(idx) {
     const a = dataAnggota[idx];
@@ -1576,7 +1901,6 @@ function bukaModalBiodata(idx) {
             </div>
         </div>
 
-        <!-- Barcode & QR Code Terintegrasi Logo KMC -->
         <div class="bg-white p-3 rounded-xl border border-slate-200 text-center space-y-2">
             <p class="text-[11px] font-extrabold text-slate-800">Barcode & QR Resmi Anggota (Logo KMC Terintegrasi)</p>
             <div class="flex items-center justify-center gap-4">
@@ -1652,7 +1976,6 @@ function renderKartuKTAHTML(a, suffixId = "preview") {
 
     return `
     <div class="kta-card-ktp kmc-gradient text-white p-3 flex flex-col justify-between border-2 border-amber-400/90 select-none">
-        <!-- Header KTA -->
         <div class="flex items-center justify-between border-b border-amber-400/40 pb-1.5">
             <div class="flex items-center gap-2 min-w-0">
                 <img src="${logoKlub}" alt="Logo" class="w-8 h-8 rounded-full object-cover border border-amber-400 bg-slate-900 shrink-0">
@@ -1664,9 +1987,7 @@ function renderKartuKTAHTML(a, suffixId = "preview") {
             <span class="bg-amber-400 text-slate-950 font-extrabold text-[9px] px-2 py-0.5 rounded-md shrink-0">${a.id}</span>
         </div>
 
-        <!-- Body KTA: Foto Pribadi + Foto Motor + Biodata Lengkap + QR Berlogo KMC -->
         <div class="grid grid-cols-12 gap-2 my-auto py-1 items-center">
-            <!-- Kolom Foto Pribadi & Foto Motor -->
             <div class="col-span-4 flex flex-col gap-1">
                 <div class="relative">
                     <img src="${fotoPribadi}" alt="Foto Anggota" class="w-full h-14 object-cover rounded-md border border-amber-400">
@@ -1678,7 +1999,6 @@ function renderKartuKTAHTML(a, suffixId = "preview") {
                 </div>
             </div>
 
-            <!-- Kolom Biodata KTA -->
             <div class="col-span-5 space-y-0.5 text-[8.5px] leading-snug">
                 <p class="text-[10.5px] font-extrabold text-yellow-300 leading-tight truncate">${a.nama}</p>
                 <p class="font-extrabold text-amber-400 uppercase text-[8.5px]">${a.jabatan}</p>
@@ -1687,7 +2007,6 @@ function renderKartuKTAHTML(a, suffixId = "preview") {
                 <p class="text-slate-200 line-clamp-2"><strong class="text-slate-400">Alamat:</strong> ${a.alamat || "-"}</p>
             </div>
 
-            <!-- Kolom Barcode / QR dengan Logo KMC di Tengah -->
             <div class="col-span-3 flex flex-col items-center justify-center">
                 <div class="relative bg-white p-1 rounded-md border border-amber-400 shadow-sm">
                     <div id="kta-qr-${suffixId}" class="w-14 h-14 flex items-center justify-center"></div>
@@ -1697,7 +2016,6 @@ function renderKartuKTAHTML(a, suffixId = "preview") {
             </div>
         </div>
 
-        <!-- Footer KTA: Barcode Garis Berlogo KMC & Pengesahan -->
         <div class="flex items-center justify-between border-t border-slate-700 pt-1 text-[7.5px] text-slate-300">
             <span class="font-semibold italic">${infoKlub.slogan}</span>
             <span class="font-bold text-yellow-400">BERLAKU SELAMA MENJADI ANGGOTA</span>
@@ -1713,7 +2031,6 @@ function bukaModalKTA(idx) {
 
     wadah.innerHTML = `
         ${renderKartuKTAHTML(a, "modal")}
-        <!-- Barcode Batang Lengkap dengan Logo KMC di Tengah -->
         <div class="w-full max-w-[342px] bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center space-y-1">
             <p class="text-[10px] font-extrabold text-slate-700 uppercase">Barcode ID Anggota (Terintegrasi Logo KMC)</p>
             <div class="relative inline-block bg-white px-3 py-1.5 rounded-lg border border-slate-200">
@@ -1762,7 +2079,7 @@ function bukaModalKTA(idx) {
 }
 
 // ============================================================================
-// TAMBAH / EDIT ANGGOTA (ID ANGGOTA BISA DIUBAH & RIWAYAT IURAN TETAP TERJAGA)
+// 7. TAMBAH / EDIT ANGGOTA, KAS, AGENDA, PROSPEK & IURAN
 // ============================================================================
 function bukaFormAnggota(editIdx = -1) {
     if (!cekAkses(() => bukaFormAnggota(editIdx))) return;
@@ -1805,7 +2122,6 @@ function simpanAnggota() {
         return;
     }
 
-    // Cek duplikasi ID Anggota pada member lain
     const duplikat = dataAnggota.some((m, i) => i !== editIdx && m.id.toLowerCase() === idBaru.toLowerCase());
     if (duplikat) {
         tampilToast(`ID Anggota ${idBaru} sudah dipakai anggota lain!`);
@@ -1829,7 +2145,6 @@ function simpanAnggota() {
 
     if (editIdx >= 0 && dataAnggota[editIdx]) {
         const idLama = dataAnggota[editIdx].id;
-        // Jika ID Anggota diubah, pindahkan riwayat iuran ke ID baru
         if (idLama !== idBaru) {
             Object.keys(dataIuran).forEach(thn => {
                 if (dataIuran[thn] && dataIuran[thn][idLama]) {
@@ -1850,9 +2165,6 @@ function simpanAnggota() {
     tampilToast("Data anggota berhasil disimpan!");
 }
 
-// ============================================================================
-// KAS & BUKTI NOTA TRANSAKSI (PEMASUKAN MAUPUN PENGELUARAN)
-// ============================================================================
 function bukaFormKeuangan() {
     if (!cekAkses(() => bukaFormKeuangan())) return;
     document.getElementById("k_jenis").value = "masuk";
@@ -1866,7 +2178,7 @@ function bukaFormKeuangan() {
 function pratinjauNotaKas(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    kompresFileKeDataURL(file, 600, (dataUrl) => {
+    kompresFileKeDataURL(file, 520, (dataUrl) => {
         tempNotaKasBase64 = dataUrl;
         document.getElementById("prev_nota_kas").src = dataUrl;
         document.getElementById("wrap-prev-nota-kas").classList.remove("hidden");
@@ -1963,7 +2275,7 @@ function lampirkanNotaSusulan(id) {
     inp.onchange = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        kompresFileKeDataURL(file, 600, (dataUrl) => {
+        kompresFileKeDataURL(file, 520, (dataUrl) => {
             const item = riwayatKeuangan.find(x => x.id === id);
             if (item) {
                 item.nota = dataUrl;
@@ -1984,9 +2296,6 @@ function hapusTransaksiKas(id) {
     tampilToast("Transaksi kas dihapus.");
 }
 
-// ============================================================================
-// AGENDA KEGIATAN (DENGAN KATEGORI LAINNYA)
-// ============================================================================
 function toggleInputKategoriAgendaLain() {
     const val = document.getElementById("a_kategori").value;
     const wrap = document.getElementById("wrap-kategori-lain");
@@ -2091,9 +2400,6 @@ function hapusAgenda(id) {
     tampilToast("Agenda dihapus.");
 }
 
-// ============================================================================
-// PROSPEK & VERIFIKASI IURAN BULANAN
-// ============================================================================
 function renderProspek() {
     const container = document.getElementById("list-prospek");
     if (!container) return;
@@ -2199,7 +2505,7 @@ function bukaVerifikasiIuran(memberId, bulanIdx) {
             <button onclick="setStatusIuran('${memberId}', ${bulanIdx}, true)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
                 <i class="fa-solid fa-check mr-1"></i>Tandai LUNAS (Admin)
             </button>
-            <button onclick="setStatusIuran('${memberId}', ${bulanIdx}, false)" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+            <button onclick="setStatusIuran('${memberId}', ${bulanIdx}, false)" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
                 Batalkan Status Lunas
             </button>
         </div>
@@ -2219,7 +2525,7 @@ function setStatusIuran(memberId, bulanIdx, statusLunas) {
 }
 
 // ============================================================================
-// LOGO KLUB, LOGO BARCODE TERINTEGRASI, PROFIL KLUB, GANTI PIN & KODE SCRIPT
+// 8. PENGATURAN KLUB, PIN ADMIN & KODE APPS SCRIPT HIGH-SCALE v3 (100+ USER)
 // ============================================================================
 function gantiLogoKlub() {
     if (!cekAkses(() => gantiLogoKlub())) return;
@@ -2229,7 +2535,7 @@ function gantiLogoKlub() {
 function prosesGantiLogo(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    kompresFileKeDataURL(file, 260, (dataUrl) => {
+    kompresFileKeDataURL(file, 220, (dataUrl) => {
         infoKlub.logo = dataUrl;
         if (!infoKlub.logoBarcode || infoKlub.logoBarcode === DEFAULT_LOGO_URI) {
             infoKlub.logoBarcode = dataUrl;
@@ -2248,7 +2554,7 @@ function gantiLogoBarcode() {
 function prosesGantiLogoBarcode(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    kompresFileKeDataURL(file, 200, (dataUrl) => {
+    kompresFileKeDataURL(file, 180, (dataUrl) => {
         infoKlub.logoBarcode = dataUrl;
         renderSemua();
         backupToSpreadsheet(false);
@@ -2316,68 +2622,226 @@ function simpanNominalIuran() {
     tampilToast("Nominal iuran wajib diperbarui!");
 }
 
-function simpanUrlScript() {
+async function simpanUrlScript() {
     const url = document.getElementById("input-script-url").value.trim();
+    await KMCStorage.setItem("kmc_script_url", url);
     try { localStorage.setItem("kmc_script_url", url); } catch (e) {}
     if (url) {
-        backupToSpreadsheet(true);
+        muatDariSpreadsheet(false, true);
     } else {
         tampilToast("URL Script dikosongkan.");
     }
 }
 
-function bukaModalKodeScript() {
-    if (!cekAkses(() => bukaModalKodeScript())) return;
-    const kodeGS = `// KODE GOOGLE APPS SCRIPT (Kode.gs) - MANAJEMEN KING MINUT COMMUNITY (KMC)
-// Mendukung Multi-Row Chunking & JSONP agar tidak terpotong batas 50.000 karakter
+function ambilKodeAppsScriptV3() {
+    return `// =========================================================================
+// KODE APPS SCRIPT HIGH-SCALE v3 — KING MINUT COMMUNITY (KMC)
+// Dirancang untuk 50, 100+ hingga ratusan HP bersamaan (Android & iPhone)
+// Menggunakan RAM CacheService + LockService + Chunking + Version Check
+// =========================================================================
+var CACHE_TTL_SEC = 21600; // 6 Jam RAM Cache (Super cepat <100ms, bebas limit Spreadsheet!)
+var CACHE_CHUNK_SIZE = 90000; // 90KB per kunci cache (batas Google 100KB)
+var SHEET_CHUNK_SIZE = 40000; // 40KB per sel Spreadsheet (batas Google 50KB)
+
+function buatRespon_(obj, callback) {
+  var jsonOut = JSON.stringify(obj);
+  if (callback && /^[a-zA-Z0-9_$.]+$/.test(callback)) {
+    return ContentService.createTextOutput(callback + '(' + jsonOut + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(jsonOut)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function bacaCachePenuh_() {
+  var cache = CacheService.getScriptCache();
+  var metaStr = cache.get('KMC_META_V3');
+  if (!metaStr) return null;
+  try {
+    var meta = JSON.parse(metaStr);
+    var keys = [];
+    for (var i = 0; i < meta.chunks; i++) keys.push('KMC_C_' + i);
+    var map = cache.getAll(keys);
+    var fullStr = '';
+    for (var j = 0; j < meta.chunks; j++) {
+      var part = map['KMC_C_' + j];
+      if (part === undefined || part === null) return null;
+      fullStr += part;
+    }
+    return { version: meta.version, raw: fullStr };
+  } catch (e) {
+    return null;
+  }
+}
+
+function tulisCachePenuh_(rawStr, version) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var total = Math.ceil(rawStr.length / CACHE_CHUNK_SIZE) || 1;
+    var toPut = {
+      'KMC_META_V3': JSON.stringify({ chunks: total, version: version })
+    };
+    for (var i = 0; i < total; i++) {
+      toPut['KMC_C_' + i] = rawStr.substr(i * CACHE_CHUNK_SIZE, CACHE_CHUNK_SIZE);
+    }
+    cache.putAll(toPut, CACHE_TTL_SEC);
+  } catch (e) {
+    // Abaikan jika payload sementara melebihi memori cache
+  }
+}
+
 function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName('_BackupJSON');
-  var result = { status: 'empty', data: null };
-  if (sh && sh.getLastRow() >= 1) {
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'load';
+  var cb = (e && e.parameter && e.parameter.callback) ? e.parameter.callback : '';
+
+  // 1. Cek versi super ringan (hanya membaca 1 key RAM Cache, 0 akses Spreadsheet!)
+  if (action === 'version') {
+    var cache = CacheService.getScriptCache();
+    var metaStr = cache.get('KMC_META_V3');
+    if (metaStr) {
+      try {
+        var meta = JSON.parse(metaStr);
+        return buatRespon_({ status: 'ok', version: meta.version || '' }, cb);
+      } catch (_) {}
+    }
+  }
+
+  // 2. Baca langsung dari RAM Cache Google (<100ms — sanggup 100+ HP bersamaan!)
+  var cached = bacaCachePenuh_();
+  if (cached && cached.raw) {
+    if (action === 'version') {
+      return buatRespon_({ status: 'ok', version: cached.version || '' }, cb);
+    }
+    try {
+      return buatRespon_({ status: 'ok', source: 'cache', data: JSON.parse(cached.raw) }, cb);
+    } catch (_) {}
+  }
+
+  // 3. Cold-start: jika RAM Cache belum terisi, baca dari _BackupJSON pakai LockService
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(12000);
+    // Cek ulang cache siapa tahu sudah diisi oleh request lain saat antre lock
+    var cached2 = bacaCachePenuh_();
+    if (cached2 && cached2.raw) {
+      return buatRespon_({ status: 'ok', source: 'cache', data: JSON.parse(cached2.raw) }, cb);
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName('_BackupJSON');
+    if (!sh || sh.getLastRow() < 1) {
+      return buatRespon_({ status: 'empty', data: null }, cb);
+    }
     var rows = sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
-    var jsonStr = '';
+    var rawStr = '';
     for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i][0]).indexOf('CHUNK_') === 0) jsonStr += String(rows[i][1] || '');
+      if (String(rows[i][0]).indexOf('CHUNK_') === 0) {
+        rawStr += String(rows[i][1] || '');
+      }
     }
-    if (jsonStr) {
-      try { result = { status: 'ok', data: JSON.parse(jsonStr) }; } catch (err) {}
+    if (!rawStr) return buatRespon_({ status: 'empty', data: null }, cb);
+
+    var parsed = JSON.parse(rawStr);
+    var ver = parsed.updatedAt || new Date().toISOString();
+    tulisCachePenuh_(rawStr, ver);
+
+    if (action === 'version') {
+      return buatRespon_({ status: 'ok', version: ver }, cb);
     }
+    return buatRespon_({ status: 'ok', source: 'sheet', data: parsed }, cb);
+  } catch (err) {
+    return buatRespon_({ status: 'error', message: String(err) }, cb);
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
   }
-  var out = JSON.stringify(result);
-  var cb = e && e.parameter && e.parameter.callback;
-  if (cb) {
-    return ContentService.createTextOutput(cb + '(' + out + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var raw = e.postData ? e.postData.contents : '{}';
-  var sh = ss.getSheetByName('_BackupJSON') || ss.insertSheet('_BackupJSON');
-  sh.clear();
-  var chunkSize = 40000;
-  var total = Math.ceil(raw.length / chunkSize) || 1;
-  for (var i = 0; i < total; i++) {
-    sh.appendRow(['CHUNK_' + (i + 1), raw.substr(i * chunkSize, chunkSize)]);
-  }
-  return ContentService.createTextOutput(JSON.stringify({ status: 'saved', chunks: total })).setMimeType(ContentService.MimeType.JSON);
-}`;
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var raw = e && e.postData ? e.postData.contents : '{}';
+    var parsed = JSON.parse(raw);
+    var ver = parsed.updatedAt || new Date().toISOString();
 
-    document.getElementById("judul-modal-umum").textContent = "Kode Google Apps Script (Kode.gs)";
+    // 1. Update RAM Cache SEGERA agar 100+ HP langsung mendapat data baru tanpa jeda
+    tulisCachePenuh_(raw, ver);
+
+    // 2. Simpan permanen ke Sheet _BackupJSON (multi-row chunk 40KB)
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName('_BackupJSON') || ss.insertSheet('_BackupJSON');
+    sh.clear();
+    var total = Math.ceil(raw.length / SHEET_CHUNK_SIZE) || 1;
+    var outRows = [];
+    for (var i = 0; i < total; i++) {
+      outRows.push(['CHUNK_' + (i + 1), raw.substr(i * SHEET_CHUNK_SIZE, SHEET_CHUNK_SIZE)]);
+    }
+    sh.getRange(1, 1, outRows.length, 2).setValues(outRows);
+
+    // 3. Sinkronisasi tabel rapi (Anggota & Keuangan) agar terbaca di Google Sheets
+    if (Array.isArray(parsed.dataAnggota)) {
+      var shA = ss.getSheetByName('Anggota') || ss.insertSheet('Anggota');
+      shA.clear();
+      var rowsA = [['ID Anggota', 'Nama Lengkap', 'Jabatan', 'Telepon', 'Nopol', 'Alamat', 'Gol. Darah']];
+      parsed.dataAnggota.forEach(function(a) {
+        rowsA.push([a.id || '', a.nama || '', a.jabatan || '', a.telp || '', a.nopol || '', a.alamat || '', a.goldar || '']);
+      });
+      shA.getRange(1, 1, rowsA.length, 7).setValues(rowsA);
+    }
+    if (Array.isArray(parsed.riwayatKeuangan)) {
+      var shK = ss.getSheetByName('Keuangan') || ss.insertSheet('Keuangan');
+      shK.clear();
+      var rowsK = [['ID', 'Tanggal', 'Jenis', 'Nominal', 'Keterangan']];
+      parsed.riwayatKeuangan.forEach(function(k) {
+        rowsK.push([k.id || '', k.tanggal || '', k.jenis || '', k.nominal || 0, k.ket || '']);
+      });
+      shK.getRange(1, 1, rowsK.length, 5).setValues(rowsK);
+    }
+
+    return buatRespon_({ status: 'saved', version: ver, chunks: total }, '');
+  } catch (err) {
+    return buatRespon_({ status: 'error', message: String(err) }, '');
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}`;
+}
+
+function bukaModalKodeScript() {
+    if (!cekAkses(() => bukaModalKodeScript())) return;
+    const kodeGS = ambilKodeAppsScriptV3();
+
+    document.getElementById("judul-modal-umum").textContent = "Kode Apps Script High-Scale v3 (100+ HP)";
     document.getElementById("isi-modal-umum").innerHTML = `
-        <p class="text-xs text-slate-600 font-medium">Salin kode ini ke menu <strong>Extensions &gt; Apps Script</strong> di Google Spreadsheet Anda, lalu klik <strong>Deploy &gt; New deployment &gt; Web app (Anyone)</strong>:</p>
-        <textarea id="area-kode-gs" rows="8" readonly class="w-full p-2.5 bg-slate-900 text-emerald-300 font-mono text-[10px] rounded-xl">${kodeGS}</textarea>
-        <button onclick="navigator.clipboard.writeText(document.getElementById('area-kode-gs').value); tampilToast('Kode.gs berhasil disalin!');" class="w-full py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-extrabold">
-            <i class="fa-solid fa-copy mr-1"></i>Salin Kode.gs
-        </button>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold leading-relaxed">
+            <strong>WAJIB UPDATE KODE.GS INI</strong> di Google Spreadsheet Anda agar 50–100+ HP Android & iPhone bisa mengakses cepat tanpa error! Setelah paste, klik <strong>Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy</strong>.
+        </div>
+        <textarea id="area-kode-gs" rows="9" readonly class="w-full p-2.5 bg-slate-900 text-emerald-300 font-mono text-[10px] rounded-xl">${kodeGS}</textarea>
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="navigator.clipboard.writeText(document.getElementById('area-kode-gs').value); tampilToast('Kode.gs v3 berhasil disalin!');" class="py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-extrabold">
+                <i class="fa-solid fa-copy mr-1"></i>Salin Kode.gs v3
+            </button>
+            <button onclick="unduhKodeGSV3()" class="py-2.5 rounded-xl bg-slate-900 text-yellow-400 text-xs font-extrabold">
+                <i class="fa-solid fa-download mr-1"></i>Unduh Kode.gs
+            </button>
+        </div>
     `;
     bukaModal("modal-umum");
 }
 
+function unduhKodeGSV3() {
+    const blob = new Blob([ambilKodeAppsScriptV3()], { type: "text/javascript;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Kode_AppsScript_KMC_v3_HighScale.gs";
+    a.click();
+    URL.revokeObjectURL(url);
+    tampilToast("File Kode.gs v3 diunduh!");
+}
+
 // ============================================================================
-// CETAK KTA UKURAN KTP, CETAK BARCODE BERLOGO KMC, & EKSPOR/RESTORE EXCEL
+// 9. CETAK KTA, BARCODE, LAPORAN & EKSPOR/RESTORE EXCEL
 // ============================================================================
 function cetakKTA(idx) {
     const a = dataAnggota[idx];
@@ -2436,17 +2900,19 @@ function cetakBarcodeAnggota(idx) {
         </div>
     `;
     setTimeout(() => {
-        new QRCode(document.getElementById("print-qr-single"), {
-            text: teksDataBarcodeAnggota(a),
-            width: 88,
-            height: 88,
-            colorDark: "#0f172a",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.H
-        });
-        try {
-            JsBarcode("#print-bar-single", a.id, { format: "CODE128", width: 1.8, height: 42, fontSize: 12 });
-        } catch (e) {}
+        if (typeof QRCode !== "undefined") {
+            new QRCode(document.getElementById("print-qr-single"), {
+                text: teksDataBarcodeAnggota(a),
+                width: 88,
+                height: 88,
+                colorDark: "#0f172a",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+        if (typeof JsBarcode !== "undefined") {
+            try { JsBarcode("#print-bar-single", a.id, { format: "CODE128", width: 1.8, height: 42, fontSize: 12 }); } catch (e) {}
+        }
         setTimeout(() => {
             window.print();
             area.classList.add("hidden");
@@ -2569,12 +3035,9 @@ function cetakLaporanResmi(tipe) {
     }, 200);
 }
 
-// ============================================================================
-// EKSPOR & PULIHKAN DARI FILE SPREADSHEET (.XLSX) / BACKUP HTML GITHUB
-// ============================================================================
 function exportKeExcel() {
     if (typeof XLSX === "undefined") {
-        tampilToast("Pustaka Excel sedang dimuat, coba sesaat lagi.");
+        tampilToast("Pustaka Excel membutuhkan koneksi internet saat pertama kali dimuat.");
         return;
     }
     const wb = XLSX.utils.book_new();
@@ -2611,12 +3074,12 @@ function pulihkanDariFile(event) {
 
     if (file.name.endsWith(".json")) {
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const parsed = JSON.parse(e.target.result);
                 terapkanStateData(parsed);
                 pastikanStrukturIuran();
-                simpanLokal();
+                await simpanLokal(true);
                 renderSemua();
                 backupToSpreadsheet(false);
                 tampilToast("Data berhasil dipulihkan dari file JSON!");
@@ -2629,7 +3092,7 @@ function pulihkanDariFile(event) {
     }
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
             const data = new Uint8Array(e.target.result);
             const wb = XLSX.read(data, { type: "array" });
@@ -2664,7 +3127,7 @@ function pulihkanDariFile(event) {
                 }
             }
             pastikanStrukturIuran();
-            simpanLokal();
+            await simpanLokal(true);
             renderSemua();
             backupToSpreadsheet(false);
             tampilToast("Data berhasil dipulihkan dari Spreadsheet (.xlsx)!");
@@ -2676,7 +3139,7 @@ function pulihkanDariFile(event) {
 }
 
 function unduhBackupJSON() {
-    const blob = new Blob([ localStorage.getItem("kmc_app_state_v2") || "{}" ], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(kumpulkanStateAplikasi(), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -2688,16 +3151,7 @@ function unduhBackupJSON() {
 
 function rakitHTMLDenganDataTertanam() {
     const cloudUrl = ambilUrlCloudAktif();
-    const snapshot = {
-        infoKlub,
-        dataAnggota,
-        dataProspek,
-        riwayatKeuangan,
-        dataIuran,
-        dataAgenda,
-        nominalIuranWajib,
-        adminPin
-    };
+    const snapshot = kumpulkanStateAplikasi();
     let htmlSrc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
     htmlSrc = htmlSrc.replace(
         /const EMBEDDED_CLOUD_URL = "[^"]*";/,
@@ -2713,7 +3167,7 @@ function rakitHTMLDenganDataTertanam() {
 function salinKodeHTMLGitHub() {
     const fullHtml = rakitHTMLDenganDataTertanam();
     navigator.clipboard.writeText(fullHtml).then(() => {
-        tampilToast("Kode HTML (berisi 22 Anggota & Kas) berhasil disalin! Tempel ke index.html GitHub.");
+        tampilToast("Kode HTML (tertanam URL Cloud & data offline) disalin! Tempel ke index.html GitHub.");
     }).catch(() => {
         unduhIndexHTMLSiapUpload();
     });
@@ -2736,12 +3190,12 @@ function salinLinkBagikanAnggota() {
     const base = window.location.href.split("?")[0];
     const finalLink = cloudUrl ? `${base}?cloud=${encodeURIComponent(cloudUrl)}` : base;
     navigator.clipboard.writeText(finalLink).then(() => {
-        tampilToast("Link aplikasi untuk Member berhasil disalin! Kirimkan ke grup WhatsApp KMC.");
+        tampilToast("Link WA Member berhasil disalin! Siap dibuka di 100+ HP Android & iPhone.");
     });
 }
 
 // ============================================================================
-// UTILITAS GAMBAR, TAB NAVIGASI, MODAL & INISIALISASI
+// 10. UTILITAS GAMBAR, TAB, MODAL & EVENT ONLINE/OFFLINE OTOMATIS
 // ============================================================================
 function kompresFileKeDataURL(file, maxSize, callback) {
     const reader = new FileReader();
@@ -2756,7 +3210,7 @@ function kompresFileKeDataURL(file, maxSize, callback) {
             canvas.height = h;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, w, h);
-            callback(canvas.toDataURL("image/jpeg", 0.82));
+            callback(canvas.toDataURL("image/jpeg", 0.70));
         };
         img.src = e.target.result;
     };
@@ -2810,10 +3264,11 @@ function tampilToast(pesan) {
     window._kmcToastTimer = setTimeout(() => {
         toast.classList.add("hidden");
         toast.classList.remove("flex");
-    }, 3200);
+    }, 3400);
 }
 
 function renderSemua() {
+    urutkanDataAnggota();
     renderHeaderKlub();
     renderDasbor();
     renderAnggota();
@@ -2821,25 +3276,52 @@ function renderSemua() {
     renderAgenda();
     renderKeuangan();
     perbaruiTampilanStatusAdmin();
+    perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-    // Cek parameter ?cloud=... jika anggota membuka dari link WhatsApp
+// Deteksi perubahan jaringan Online <-> Offline otomatis di Android & iPhone
+window.addEventListener("online", () => {
+    perbaruiBannerKoneksi();
+    perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
+    if (hasPendingSync) {
+        tampilToast("Kembali Online! Mengirim perubahan offline ke Spreadsheet...");
+        backupToSpreadsheet(true);
+    } else if (ambilUrlCloudAktif()) {
+        muatDariSpreadsheet(true, false);
+    }
+});
+
+window.addEventListener("offline", () => {
+    updateIndikatorCloud("offline", "Mode Offline (Tersimpan)");
+    perbaruiBannerKoneksi();
+    perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
+    tampilToast("Anda sedang Offline. Data tersimpan tetap bisa dilihat!");
+});
+
+window.addEventListener("DOMContentLoaded", async () => {
     try {
         const params = new URLSearchParams(window.location.search);
         const cloudParam = params.get("cloud");
         if (cloudParam) {
-            localStorage.setItem("kmc_script_url", cloudParam);
+            await KMCStorage.setItem("kmc_script_url", cloudParam);
+            try { localStorage.setItem("kmc_script_url", cloudParam); } catch (e) {}
         }
     } catch (e) {}
 
-    muatLokal();
+    // 1. Offline-First: Muat & tampilkan data dari IndexedDB secara instan (<50ms)
+    await muatLokal();
     renderSemua();
 
-    // Jika URL Cloud sudah tersimpan, otomatis sinkronkan data terbaru di latar belakang
+    // 2. Jika Online & URL Cloud tersedia, cek pembaruan di latar belakang dengan Jitter acak
+    //    agar 50-100+ HP yang membuka serentak tidak menabrak server pada milidetik yang sama
     const activeUrl = ambilUrlCloudAktif();
-    if (activeUrl) {
-        muatDariSpreadsheet(true);
+    if (activeUrl && navigator.onLine !== false) {
+        const jitterMs = 250 + Math.floor(Math.random() * 900);
+        setTimeout(() => {
+            muatDariSpreadsheet(true, false);
+        }, jitterMs);
+    } else if (navigator.onLine === false) {
+        updateIndikatorCloud("offline", "Mode Offline (Tersimpan)");
     }
 });
 </script>
