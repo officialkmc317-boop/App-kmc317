@@ -2328,10 +2328,31 @@ function lampirkanNotaSusulan(id) {
 
 function hapusTransaksiKas(id) {
     if (!cekAkses(() => hapusTransaksiKas(id))) return;
+
+    let statusIuranIkutBatal = false;
+    // Sinkronisasi 2-arah: jika transaksi yang dihapus berasal dari Iuran Anggota,
+    // otomatis hapus juga centang LUNAS di Matriks Iuran Dasbor & Rekap Iuran Spreadsheet!
+    if (typeof id === "string" && id.startsWith("IURAN-")) {
+        const sisa = id.slice(6); // "<tahun>-<memberId>-<bulanIdx>"
+        const firstDash = sisa.indexOf("-");
+        const lastDash = sisa.lastIndexOf("-");
+        if (firstDash > 0 && lastDash > firstDash) {
+            const thn = sisa.slice(0, firstDash);
+            const memberId = sisa.slice(firstDash + 1, lastDash);
+            const bulanIdx = parseInt(sisa.slice(lastDash + 1), 10);
+            if (!isNaN(bulanIdx) && dataIuran[thn] && dataIuran[thn][memberId] && dataIuran[thn][memberId][bulanIdx]) {
+                dataIuran[thn][memberId][bulanIdx].lunas = false;
+                statusIuranIkutBatal = true;
+            }
+        }
+    }
+
     riwayatKeuangan = riwayatKeuangan.filter(x => x.id !== id);
     renderSemua();
     backupToSpreadsheet(false);
-    tampilToast("Transaksi kas dihapus.");
+    tampilToast(statusIuranIkutBatal
+        ? "Pemasukan iuran dihapus & centang lunas di Dasbor otomatis dibatalkan!"
+        : "Transaksi kas dihapus & saldo diperbarui.");
 }
 
 function toggleInputKategoriAgendaLain() {
