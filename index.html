@@ -338,7 +338,7 @@
                         <h2 class="text-base font-extrabold text-slate-900">Daftar Anggota KMC</h2>
                         <p class="text-xs text-slate-600 font-medium">Ketuk nama anggota untuk melihat Biodata Lengkap & KTA.</p>
                     </div>
-                    <button onclick="bukaFormAnggota()" class="gold-gradient text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition shrink-0">
+                    <button id="btn-tambah-anggota" onclick="bukaFormAnggota()" class="hidden gold-gradient text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm items-center gap-1.5 active:scale-95 transition shrink-0">
                         <i class="fa-solid fa-user-plus"></i>
                         <span>+ Anggota</span>
                     </button>
@@ -390,7 +390,7 @@
                     <h2 class="text-base font-extrabold text-slate-900">Calon Anggota (Prospek)</h2>
                     <p class="text-xs text-slate-600 font-medium">Pantau masa prospek, kehadiran kopdar & pelantikan resmi.</p>
                 </div>
-                <button onclick="bukaFormProspek()" class="gold-gradient text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition shrink-0">
+                <button id="btn-tambah-prospek" onclick="bukaFormProspek()" class="hidden gold-gradient text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm items-center gap-1.5 active:scale-95 transition shrink-0">
                     <i class="fa-solid fa-user-clock"></i>
                     <span>+ Prospek</span>
                 </button>
@@ -1671,6 +1671,16 @@ function konfirmasiPinAdmin() {
 function perbaruiTampilanStatusAdmin() {
     const btn = document.getElementById("btn-admin-status");
     const badge = document.getElementById("badge-mode-setel");
+    const btnTambahAnggota = document.getElementById("btn-tambah-anggota");
+    const btnTambahProspek = document.getElementById("btn-tambah-prospek");
+    if (btnTambahAnggota) {
+        btnTambahAnggota.classList.toggle("hidden", !isAdmin);
+        btnTambahAnggota.classList.toggle("flex", isAdmin);
+    }
+    if (btnTambahProspek) {
+        btnTambahProspek.classList.toggle("hidden", !isAdmin);
+        btnTambahProspek.classList.toggle("flex", isAdmin);
+    }
     if (isAdmin) {
         btn.className = "bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-300 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 shadow-sm transition";
         btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole text-[10px]"></i><span>Admin</span>';
@@ -1843,23 +1853,27 @@ function renderAnggota() {
                 </div>
             </div>
 
-            <div class="pt-2.5 border-t border-slate-100 grid grid-cols-4 gap-1.5">
-                <button onclick="bukaModalBiodata(${idx})" class="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold flex items-center justify-center gap-1">
+            <div class="pt-2.5 border-t border-slate-100 grid ${isAdmin ? "grid-cols-5" : "grid-cols-4"} gap-1.5">
+                <button onclick="bukaModalBiodata(${idx})" class="py-1.5 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1">
                     <i class="fa-solid fa-id-badge text-blue-600"></i>
                     <span>Biodata</span>
                 </button>
-                <button onclick="bukaModalKTA(${idx})" class="py-1.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                <button onclick="bukaModalKTA(${idx})" class="py-1.5 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10.5px] font-extrabold flex items-center justify-center gap-1">
                     <i class="fa-solid fa-id-card text-amber-700"></i>
-                    <span>KTA KTP</span>
+                    <span>KTA</span>
                 </button>
-                <button onclick="cetakBarcodeAnggota(${idx})" class="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                <button onclick="cetakBarcodeAnggota(${idx})" class="py-1.5 px-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[10.5px] font-extrabold flex items-center justify-center gap-1">
                     <i class="fa-solid fa-qrcode text-emerald-600"></i>
                     <span>Barcode</span>
                 </button>
-                <button onclick="mintaPersetujuanEditKTA(${idx})" class="py-1.5 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-yellow-400 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                <button onclick="mintaPersetujuanEditKTA(${idx})" class="py-1.5 px-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-yellow-400 text-[10.5px] font-extrabold flex items-center justify-center gap-1">
                     <i class="fa-solid fa-pen-to-square"></i>
                     <span>Edit</span>
                 </button>
+                ${isAdmin ? `<button onclick="konfirmasiHapusAnggota(${idx})" class="py-1.5 px-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-extrabold flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Hapus</span>
+                </button>` : ""}
             </div>
         </div>`;
     }).join("");
@@ -2500,9 +2514,14 @@ function renderProspek() {
                 <p class="text-xs text-slate-700 font-semibold mt-0.5"><i class="fa-solid fa-phone text-emerald-600 mr-1"></i>${p.telp || "-"} • ${p.nopol || "-"}</p>
                 <p class="text-[11px] text-slate-600 font-medium mt-0.5"><i class="fa-solid fa-location-dot text-rose-600 mr-1"></i>${p.alamat || "-"}</p>
             </div>
-            <button onclick="lantikProspek(${idx})" class="bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm shrink-0">
-                <i class="fa-solid fa-medal mr-1"></i>Lantik
-            </button>
+            ${isAdmin ? `<div class="flex flex-col gap-1.5 shrink-0">
+                <button onclick="lantikProspek(${idx})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-sm flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-medal"></i><span>Lantik</span>
+                </button>
+                <button onclick="konfirmasiHapusProspek(${idx})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i><span>Hapus</span>
+                </button>
+            </div>` : ""}
         </div>
     `).join("");
 }
@@ -2544,6 +2563,74 @@ function simpanProspekBaru() {
     renderSemua();
     backupToSpreadsheet(false);
     tampilToast("Prospek ditambahkan!");
+}
+
+
+function konfirmasiHapusAnggota(idx) {
+    if (!cekAkses(() => konfirmasiHapusAnggota(idx))) return;
+    const a = dataAnggota[idx];
+    if (!a) return;
+    document.getElementById("judul-modal-umum").textContent = "Hapus Data Anggota";
+    document.getElementById("isi-modal-umum").innerHTML = `
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+            <p class="font-extrabold">Yakin ingin menghapus anggota berikut?</p>
+            <p><strong>${a.nama}</strong> (${a.id} • ${a.jabatan})</p>
+            <p class="text-[11px] text-rose-700">Data anggota dan rekap iurannya akan dihapus dari aplikasi & Spreadsheet.</p>
+        </div>
+        <div class="flex gap-2 pt-1">
+            <button onclick="tutupModal('modal-umum')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Batal</button>
+            <button onclick="hapusAnggotaTerpilih(${idx})" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">Ya, Hapus Anggota</button>
+        </div>
+    `;
+    bukaModal("modal-umum");
+}
+
+function hapusAnggotaTerpilih(idx) {
+    if (!cekAkses(() => hapusAnggotaTerpilih(idx))) return;
+    const a = dataAnggota[idx];
+    if (!a) return;
+    const idHapus = a.id;
+    const namaHapus = a.nama;
+    dataAnggota.splice(idx, 1);
+    Object.keys(dataIuran).forEach(thn => {
+        if (dataIuran[thn] && dataIuran[thn][idHapus]) {
+            delete dataIuran[thn][idHapus];
+        }
+    });
+    tutupModal("modal-umum");
+    renderSemua();
+    backupToSpreadsheet(false);
+    tampilToast(`Anggota ${namaHapus} (${idHapus}) berhasil dihapus.`);
+}
+
+function konfirmasiHapusProspek(idx) {
+    if (!cekAkses(() => konfirmasiHapusProspek(idx))) return;
+    const p = dataProspek[idx];
+    if (!p) return;
+    document.getElementById("judul-modal-umum").textContent = "Hapus Calon Anggota (Prospek)";
+    document.getElementById("isi-modal-umum").innerHTML = `
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+            <p class="font-extrabold">Yakin ingin menghapus prospek berikut?</p>
+            <p><strong>${p.nama}</strong> (${p.id})</p>
+        </div>
+        <div class="flex gap-2 pt-1">
+            <button onclick="tutupModal('modal-umum')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Batal</button>
+            <button onclick="hapusProspekTerpilih(${idx})" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">Ya, Hapus Prospek</button>
+        </div>
+    `;
+    bukaModal("modal-umum");
+}
+
+function hapusProspekTerpilih(idx) {
+    if (!cekAkses(() => hapusProspekTerpilih(idx))) return;
+    const p = dataProspek[idx];
+    if (!p) return;
+    const namaHapus = p.nama;
+    dataProspek.splice(idx, 1);
+    tutupModal("modal-umum");
+    renderSemua();
+    backupToSpreadsheet(false);
+    tampilToast(`Prospek ${namaHapus} berhasil dihapus.`);
 }
 
 function lantikProspek(idx) {
@@ -3571,7 +3658,21 @@ function kompresGambarInput(event, targetImgId, maxSize) {
     });
 }
 
-function switchTab(tabName) {
+// ============================================================================
+// PENGELOLA TOMBOL BACK HP (ANDROID & IPHONE) AGAR BALIK 1 LANGKAH DI APLIKASI
+// ============================================================================
+let activeTabName = "dasbor";
+let tabHistoryStack = ["dasbor"];
+let openModalStack = [];
+let lastExitBackPress = 0;
+
+function dorongRiwayatBrowser(stateObj) {
+    try {
+        window.history.pushState(stateObj, "");
+    } catch (e) {}
+}
+
+function switchTab(tabName, dariTombolBack = false) {
     const tabs = ["dasbor", "anggota", "prospek", "agenda", "kas", "cetak", "setel"];
     tabs.forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
@@ -3579,14 +3680,27 @@ function switchTab(tabName) {
         if (sec) sec.classList.toggle("hidden", t !== tabName);
         if (nav) nav.classList.toggle("active", t === tabName);
     });
+
+    if (!dariTombolBack && tabName !== activeTabName) {
+        tabHistoryStack.push(tabName);
+        if (tabHistoryStack.length > 30) tabHistoryStack.shift();
+        dorongRiwayatBrowser({ kmcApp: true, tab: tabName });
+    }
+    activeTabName = tabName;
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function bukaModal(id) {
     const el = document.getElementById(id);
     if (el) {
+        const sudahTerbuka = !el.classList.contains("hidden");
         el.classList.remove("hidden");
         el.classList.add("flex");
+        if (!sudahTerbuka) {
+            openModalStack = openModalStack.filter(m => m !== id);
+            openModalStack.push(id);
+            dorongRiwayatBrowser({ kmcApp: true, modal: id, tab: activeTabName });
+        }
     }
 }
 
@@ -3596,7 +3710,45 @@ function tutupModal(id) {
         el.classList.add("hidden");
         el.classList.remove("flex");
     }
+    openModalStack = openModalStack.filter(m => m !== id);
 }
+
+window.addEventListener("popstate", () => {
+    // 1. Jika ada jendela pop-up/modal terbuka (Biodata, KTA, Nota, Form), tutup modal dulu (balik 1 langkah)
+    if (openModalStack.length > 0) {
+        const modalTeratas = openModalStack.pop();
+        const el = document.getElementById(modalTeratas);
+        if (el) {
+            el.classList.add("hidden");
+            el.classList.remove("flex");
+        }
+        return;
+    }
+
+    // 2. Jika berada di menu/tab lain, kembali 1 langkah ke menu sebelumnya
+    if (tabHistoryStack.length > 1) {
+        tabHistoryStack.pop();
+        const tabSebelumnya = tabHistoryStack[tabHistoryStack.length - 1] || "dasbor";
+        switchTab(tabSebelumnya, true);
+        return;
+    }
+
+    // 3. Jika sedang bukan di Dasbor, arahkan balik ke Dasbor
+    if (activeTabName !== "dasbor") {
+        tabHistoryStack = ["dasbor"];
+        switchTab("dasbor", true);
+        dorongRiwayatBrowser({ kmcApp: true, tab: "dasbor" });
+        return;
+    }
+
+    // 4. Jika sudah di halaman utama (Dasbor), cegah keluar tidak sengaja (butuh 2x tekan Back dalam 2 detik)
+    const now = Date.now();
+    if (now - lastExitBackPress > 2200) {
+        lastExitBackPress = now;
+        dorongRiwayatBrowser({ kmcApp: true, tab: "dasbor" });
+        tampilToast("Tekan tombol kembali sekali lagi untuk keluar aplikasi.");
+    }
+});
 
 function tampilToast(pesan) {
     const toast = document.getElementById("toast-kmc");
@@ -3644,6 +3796,10 @@ window.addEventListener("offline", () => {
 });
 
 window.addEventListener("DOMContentLoaded", async () => {
+    try {
+        window.history.replaceState({ kmcRoot: true, tab: "dasbor" }, "");
+        window.history.pushState({ kmcApp: true, tab: "dasbor" }, "");
+    } catch (e) {}
     try {
         const params = new URLSearchParams(window.location.search);
         const cloudParam = params.get("cloud");
