@@ -96,20 +96,20 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 0.3rem 0.15rem;
-            border-radius: 0.75rem;
+            padding: 0.28rem 0.08rem;
+            border-radius: 0.7rem;
             color: #475569;
             transition: all 0.18s ease;
             min-width: 0;
             flex: 1 1 0%;
         }
         .nav-item i {
-            font-size: 1.05rem;
-            margin-bottom: 0.18rem;
+            font-size: 1rem;
+            margin-bottom: 0.16rem;
             line-height: 1;
         }
         .nav-item span {
-            font-size: 0.66rem;
+            font-size: 0.60rem;
             line-height: 1.1;
             font-weight: 700;
             letter-spacing: -0.01em;
@@ -477,6 +477,37 @@
             </div>
         </section>
 
+        <!-- ==================== TAB 5B: CATATAN & TAGIHAN KEUANGAN ==================== -->
+        <section id="tab-catatan" class="hidden space-y-3.5">
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Catatan & Tagihan KMC</h2>
+                        <p class="text-xs text-slate-600 font-medium">Catatan panjang pengurus & tagihan keuangan yang terhubung ke Kas.</p>
+                    </div>
+                    <button id="btn-tambah-catatan" onclick="bukaFormCatatan()" class="hidden gold-gradient text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm items-center gap-1.5 active:scale-95 transition shrink-0">
+                        <i class="fa-solid fa-note-sticky"></i>
+                        <span>+ Catatan</span>
+                    </button>
+                </div>
+
+                <!-- Pencarian & Filter Catatan -->
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="cari-catatan" oninput="renderCatatan()" placeholder="Cari judul atau isi catatan..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-amber-500">
+                    </div>
+                    <select id="filter-catatan" onchange="renderCatatan()" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 outline-none">
+                        <option value="SEMUA">Semua</option>
+                        <option value="umum">Catatan Umum</option>
+                        <option value="keuangan">Tagihan / Kas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="list-catatan" class="space-y-3"></div>
+        </section>
+
         <!-- ==================== TAB 6: CETAK & LAPORAN ==================== -->
         <section id="tab-cetak" class="hidden space-y-3.5">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
@@ -577,7 +608,7 @@
                     <p class="text-[11px] text-slate-600 font-medium leading-relaxed">
                         Tempel URL Web App <code class="bg-white px-1 py-0.5 rounded border">/exec</code> dari Kode Script terbaru (menggunakan <strong>CacheService + LockService</strong> agar 50–100+ HP Android & iPhone tidak error saat akses bersamaan):
                     </p>
-                    <input type="url" id="input-script-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-amber-500">
+                    <input type="url" id="input-script-url" value="https://script.google.com/macros/s/AKfycbz9Q8ZwTSgYrmwwyQKv96qy9vvTUzf1v60R3B0EwLuXkIzAGBanP4xFjlqdh5zoEhGP/exec" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-amber-500">
                     
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <button onclick="simpanUrlScript()" class="bg-slate-900 hover:bg-slate-800 text-yellow-400 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5">
@@ -692,6 +723,10 @@
             <button onclick="switchTab('kas')" id="nav-kas" class="nav-item">
                 <i class="fa-solid fa-wallet"></i>
                 <span>Kas</span>
+            </button>
+            <button onclick="switchTab('catatan')" id="nav-catatan" class="nav-item">
+                <i class="fa-solid fa-note-sticky"></i>
+                <span>Catatan</span>
             </button>
             <button onclick="switchTab('cetak')" id="nav-cetak" class="nav-item">
                 <i class="fa-solid fa-print"></i>
@@ -927,6 +962,72 @@
             <button onclick="tutupModal('modal-lihat-nota')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
         </div>
         <div id="isi-lihat-nota" class="space-y-2.5 text-center"></div>
+    </div>
+</div>
+
+<!-- 6B. MODAL TAMBAH / EDIT CATATAN PANJANG & TAGIHAN KEUANGAN -->
+<div id="modal-form-catatan" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 shadow-2xl border border-slate-200 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 id="judul-form-catatan" class="text-base font-extrabold text-slate-900">Tambah / Edit Catatan KMC</h3>
+            <button onclick="tutupModal('modal-form-catatan')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+
+        <input type="hidden" id="c_edit_id" value="">
+
+        <div>
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Judul Catatan / Tagihan *</label>
+            <input type="text" id="c_judul" placeholder="Contoh: Notulen Rapat Kopdar / Tagihan Cetak Kaos KMC" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-amber-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Tanggal</label>
+                <input type="date" id="c_tanggal" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900">
+            </div>
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Jenis Catatan</label>
+                <select id="c_tipe" onchange="toggleFormCatatanKeuangan()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900">
+                    <option value="umum">Catatan Umum / Panjang</option>
+                    <option value="keuangan">Tagihan / Keuangan (Kas)</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Isi Catatan Lengkap (Bisa Menulis Panjang) *</label>
+            <textarea id="c_isi" rows="7" placeholder="Tulis catatan lengkap, rincian rapat, daftar tagihan, atau keterangan panjang di sini..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 leading-relaxed outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <!-- Opsi Koneksi Otomatis ke Kas jika berbentuk Tagihan / Keuangan -->
+        <div id="wrap-catatan-keuangan" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 space-y-2.5">
+            <p class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-wallet text-amber-600"></i>
+                <span>Koneksi Tagihan / Keuangan ke Kas KMC</span>
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Jenis di Kas</label>
+                    <select id="c_jenis_kas" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-900">
+                        <option value="keluar">Pengeluaran / Tagihan (-)</option>
+                        <option value="masuk">Pemasukan / Dana Masuk (+)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Nominal (Rp) *</label>
+                    <input type="text" inputmode="numeric" id="c_nominal" placeholder="Contoh: 250000" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-extrabold text-slate-900">
+                </div>
+            </div>
+            <label class="flex items-start gap-2 pt-1 cursor-pointer">
+                <input type="checkbox" id="c_masuk_kas" checked class="mt-0.5 w-4 h-4 accent-amber-600 rounded">
+                <span class="text-[11px] font-bold text-slate-800 leading-snug">Hubungkan & langsung masukkan ke penjumlahan <strong>Saldo Kas KMC</strong> (dan Sheet Keuangan Spreadsheet)</span>
+            </label>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+            <button onclick="tutupModal('modal-form-catatan')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Batal</button>
+            <button onclick="simpanCatatan()" class="flex-1 py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-extrabold shadow-sm">Simpan Catatan</button>
+        </div>
     </div>
 </div>
 
@@ -1201,6 +1302,7 @@ let dataAgenda = [
         catatan: "Kopdar rutin & silaturahmi anggota King Minut Community"
     }
 ];
+let dataCatatan = [];
 let nominalIuranWajib = 25000;
 let adminPin = "123456";
 let localDataVersion = "";
@@ -1273,6 +1375,7 @@ function kumpulkanStateAplikasi() {
         riwayatKeuangan,
         dataIuran,
         dataAgenda,
+        dataCatatan,
         nominalIuranWajib,
         adminPin,
         updatedAt: localDataVersion || new Date().toISOString()
@@ -1317,6 +1420,14 @@ async function muatLokal() {
     const savedSyncTxt = await KMCStorage.getItem("kmc_last_sync");
     if (savedSyncTxt) lastSyncTimeText = String(savedSyncTxt);
 
+    // Pulihkan sesi Admin agar tidak keluar otomatis saat refresh / pull-to-refresh di HP
+    try {
+        const savedAdminFlag = localStorage.getItem("kmc_admin_logged_in") || (await KMCStorage.getItem("kmc_admin_logged_in"));
+        if (savedAdminFlag === "1") {
+            isAdmin = true;
+        }
+    } catch (e) {}
+
     let savedUrl = await KMCStorage.getItem("kmc_script_url");
     if (!savedUrl) {
         try { savedUrl = localStorage.getItem("kmc_script_url") || EMBEDDED_CLOUD_URL; } catch (e) { savedUrl = EMBEDDED_CLOUD_URL; }
@@ -1354,6 +1465,18 @@ function terapkanStateData(parsed) {
     }
     if (parsed.dataIuran && typeof parsed.dataIuran === "object") dataIuran = parsed.dataIuran;
     if (Array.isArray(parsed.dataAgenda) && parsed.dataAgenda.length > 0) dataAgenda = parsed.dataAgenda;
+    if (Array.isArray(parsed.dataCatatan)) {
+        dataCatatan = parsed.dataCatatan.map((c, idx) => ({
+            id: String((c && c.id) || ("CAT-" + (idx + 1))),
+            tanggal: String((c && c.tanggal) || new Date().toISOString().slice(0, 10)),
+            judul: String((c && c.judul) || "Catatan"),
+            isi: String((c && c.isi) || ""),
+            tipe: (c && c.tipe === "keuangan") ? "keuangan" : "umum",
+            jenisKas: (c && c.jenisKas === "masuk") ? "masuk" : "keluar",
+            nominal: Number(c && c.nominal) || 0,
+            terkoneksiKas: Boolean(c && c.terkoneksiKas)
+        }));
+    }
     if (parsed.nominalIuranWajib) nominalIuranWajib = Number(parsed.nominalIuranWajib) || 25000;
     if (parsed.adminPin && String(parsed.adminPin) !== "1350") adminPin = String(parsed.adminPin);
     if (parsed.updatedAt) localDataVersion = String(parsed.updatedAt);
@@ -1665,21 +1788,41 @@ function cekAkses(callbackJikaSukses) {
 
 function toggleLoginAdmin() {
     if (isAdmin) {
-        isAdmin = false;
-        perbaruiTampilanStatusAdmin();
-        renderSemua();
-        tampilToast("Keluar dari Mode Admin (Mode Member Aktif)");
+        document.getElementById("judul-modal-umum").textContent = "Konfirmasi Keluar Mode Admin";
+        document.getElementById("isi-modal-umum").innerHTML = `
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+                <p class="font-extrabold">Yakin ingin keluar dari Mode Admin?</p>
+                <p class="text-[11px] text-slate-700">Selama belum menekan <strong>Ya, Keluar Admin</strong>, Anda tetap masuk sebagai Admin meskipun halaman di-refresh.</p>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="tutupModal('modal-umum')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Tetap Admin</button>
+                <button onclick="keluarModeAdmin()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">Ya, Keluar Admin</button>
+            </div>
+        `;
+        bukaModal("modal-umum");
     } else {
         cekAkses(() => {
-            tampilToast("Mode Admin Aktif! Anda dapat mengedit seluruh data.");
+            tampilToast("Mode Admin Aktif! Sesi tetap terjaga meski halaman di-refresh.");
         });
     }
+}
+
+async function keluarModeAdmin() {
+    isAdmin = false;
+    try { localStorage.removeItem("kmc_admin_logged_in"); } catch (e) {}
+    await KMCStorage.setItem("kmc_admin_logged_in", "0");
+    tutupModal("modal-umum");
+    perbaruiTampilanStatusAdmin();
+    renderSemua();
+    tampilToast("Berhasil keluar dari Mode Admin (Mode Member Aktif).");
 }
 
 function konfirmasiPinAdmin() {
     const pinInput = document.getElementById("input-pin-admin").value.trim();
     if (pinInput === adminPin) {
         isAdmin = true;
+        try { localStorage.setItem("kmc_admin_logged_in", "1"); } catch (e) {}
+        KMCStorage.setItem("kmc_admin_logged_in", "1");
         tutupModal("modal-login-admin");
         perbaruiTampilanStatusAdmin();
         renderSemua();
@@ -1688,7 +1831,7 @@ function konfirmasiPinAdmin() {
             pendingAdminCallback = null;
             fn();
         } else {
-            tampilToast("Login Admin Berhasil!");
+            tampilToast("Login Admin Berhasil! Sesi tetap aktif saat refresh.");
         }
     } else {
         tampilToast("PIN Admin salah! Silakan coba lagi.");
@@ -1707,6 +1850,11 @@ function perbaruiTampilanStatusAdmin() {
     if (btnTambahProspek) {
         btnTambahProspek.classList.toggle("hidden", !isAdmin);
         btnTambahProspek.classList.toggle("flex", isAdmin);
+    }
+    const btnTambahCatatan = document.getElementById("btn-tambah-catatan");
+    if (btnTambahCatatan) {
+        btnTambahCatatan.classList.toggle("hidden", !isAdmin);
+        btnTambahCatatan.classList.toggle("flex", isAdmin);
     }
     if (isAdmin) {
         btn.className = "bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-300 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 shadow-sm transition";
@@ -2399,6 +2547,11 @@ function hapusTransaksiKas(id) {
     let statusIuranIkutBatal = false;
     // Sinkronisasi 2-arah: jika transaksi yang dihapus berasal dari Iuran Anggota,
     // otomatis hapus juga centang LUNAS di Matriks Iuran Dasbor & Rekap Iuran Spreadsheet!
+    if (typeof id === "string" && id.startsWith("CATATAN-")) {
+        const catatanId = id.slice(8);
+        const targetCatatan = dataCatatan.find(c => String(c.id) === String(catatanId));
+        if (targetCatatan) targetCatatan.terkoneksiKas = false;
+    }
     if (typeof id === "string" && id.startsWith("IURAN-")) {
         const sisa = id.slice(6); // "<tahun>-<memberId>-<bulanIdx>"
         const firstDash = sisa.indexOf("-");
@@ -2524,6 +2677,216 @@ function hapusAgenda(id) {
     renderSemua();
     backupToSpreadsheet(false);
     tampilToast("Agenda dihapus.");
+}
+
+
+// ============================================================================
+// ITEM CATATAN PANJANG & KONEKSI TAGIHAN / KEUANGAN KE KAS KMC
+// ============================================================================
+function toggleFormCatatanKeuangan() {
+    const tipe = document.getElementById("c_tipe")?.value || "umum";
+    const wrap = document.getElementById("wrap-catatan-keuangan");
+    if (!wrap) return;
+    if (tipe === "keuangan") wrap.classList.remove("hidden");
+    else wrap.classList.add("hidden");
+}
+
+function bukaFormCatatan(editId = "") {
+    if (!cekAkses(() => bukaFormCatatan(editId))) return;
+    document.getElementById("c_edit_id").value = editId;
+
+    if (editId) {
+        const c = dataCatatan.find(x => String(x.id) === String(editId));
+        if (c) {
+            document.getElementById("judul-form-catatan").textContent = "Edit Catatan / Tagihan KMC";
+            document.getElementById("c_judul").value = c.judul || "";
+            document.getElementById("c_tanggal").value = c.tanggal || new Date().toISOString().slice(0, 10);
+            document.getElementById("c_tipe").value = c.tipe === "keuangan" ? "keuangan" : "umum";
+            document.getElementById("c_isi").value = c.isi || "";
+            document.getElementById("c_jenis_kas").value = c.jenisKas === "masuk" ? "masuk" : "keluar";
+            document.getElementById("c_nominal").value = c.nominal ? String(c.nominal) : "";
+            document.getElementById("c_masuk_kas").checked = Boolean(c.terkoneksiKas);
+        }
+    } else {
+        document.getElementById("judul-form-catatan").textContent = "Tambah Catatan / Tagihan KMC";
+        document.getElementById("c_judul").value = "";
+        document.getElementById("c_tanggal").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("c_tipe").value = "umum";
+        document.getElementById("c_isi").value = "";
+        document.getElementById("c_jenis_kas").value = "keluar";
+        document.getElementById("c_nominal").value = "";
+        document.getElementById("c_masuk_kas").checked = true;
+    }
+
+    toggleFormCatatanKeuangan();
+    bukaModal("modal-form-catatan");
+}
+
+function sinkronkanCatatanKeKas(catatanObj) {
+    const txId = "CATATAN-" + catatanObj.id;
+    // Hapus transaksi lama terlebih dahulu agar tidak dobel saat diedit
+    riwayatKeuangan = riwayatKeuangan.filter(t => String(t.id) !== txId);
+
+    if (catatanObj.tipe === "keuangan" && catatanObj.terkoneksiKas && catatanObj.nominal > 0) {
+        riwayatKeuangan.unshift({
+            id: txId,
+            tanggal: catatanObj.tanggal || new Date().toISOString().slice(0, 10),
+            jenis: catatanObj.jenisKas === "masuk" ? "masuk" : "keluar",
+            nominal: Number(catatanObj.nominal) || 0,
+            ket: `[Catatan/Tagihan] ${catatanObj.judul}`,
+            nota: ""
+        });
+    }
+}
+
+function simpanCatatan() {
+    if (!cekAkses(() => simpanCatatan())) return;
+    const editId = document.getElementById("c_edit_id").value;
+    const judul = document.getElementById("c_judul").value.trim();
+    const tanggal = document.getElementById("c_tanggal").value || new Date().toISOString().slice(0, 10);
+    const tipe = document.getElementById("c_tipe").value === "keuangan" ? "keuangan" : "umum";
+    const isi = document.getElementById("c_isi").value.trim();
+    const jenisKas = document.getElementById("c_jenis_kas").value === "masuk" ? "masuk" : "keluar";
+    const rawNom = String(document.getElementById("c_nominal").value || "").replace(/[^\d]/g, "");
+    const nominal = tipe === "keuangan" ? (parseInt(rawNom, 10) || 0) : 0;
+    const terkoneksiKas = tipe === "keuangan" ? Boolean(document.getElementById("c_masuk_kas").checked) : false;
+
+    if (!judul || !isi) {
+        tampilToast("Judul dan isi catatan wajib diisi!");
+        return;
+    }
+    if (tipe === "keuangan" && nominal <= 0) {
+        tampilToast("Masukkan nominal tagihan/keuangan (angka)!");
+        return;
+    }
+
+    const idCatatan = editId || ("CAT-" + Date.now());
+    const objBaru = { id: idCatatan, tanggal, judul, isi, tipe, jenisKas, nominal, terkoneksiKas };
+
+    if (editId) {
+        const idx = dataCatatan.findIndex(x => String(x.id) === String(editId));
+        if (idx >= 0) dataCatatan[idx] = objBaru;
+        else dataCatatan.unshift(objBaru);
+    } else {
+        dataCatatan.unshift(objBaru);
+    }
+
+    sinkronkanCatatanKeKas(objBaru);
+    tutupModal("modal-form-catatan");
+    renderSemua();
+    backupToSpreadsheet(false);
+    tampilToast(terkoneksiKas
+        ? `Catatan disimpan & otomatis masuk ke Kas (${jenisKas === "masuk" ? "+" : "-"}${formatRupiah(nominal)})!`
+        : "Catatan berhasil disimpan!");
+}
+
+function toggleKoneksiKasCatatan(id) {
+    if (!cekAkses(() => toggleKoneksiKasCatatan(id))) return;
+    const c = dataCatatan.find(x => String(x.id) === String(id));
+    if (!c || c.tipe !== "keuangan") return;
+    c.terkoneksiKas = !c.terkoneksiKas;
+    sinkronkanCatatanKeKas(c);
+    renderSemua();
+    backupToSpreadsheet(false);
+    tampilToast(c.terkoneksiKas
+        ? `Tagihan "${c.judul}" berhasil dimasukkan ke penjumlahan Kas!`
+        : `Tagihan "${c.judul}" dikeluarkan dari penjumlahan Kas.`);
+}
+
+function konfirmasiHapusCatatan(id) {
+    if (!cekAkses(() => konfirmasiHapusCatatan(id))) return;
+    const c = dataCatatan.find(x => String(x.id) === String(id));
+    if (!c) return;
+    const safeId = String(c.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    document.getElementById("judul-modal-umum").textContent = "Hapus Catatan KMC";
+    document.getElementById("isi-modal-umum").innerHTML = `
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+            <p class="font-extrabold">Yakin ingin menghapus catatan ini?</p>
+            <p><strong>${c.judul}</strong> (${c.tanggal})</p>
+            ${c.terkoneksiKas ? `<p class="text-[11px] text-rose-700">Catatan ini terhubung ke Kas (${formatRupiah(c.nominal)}) dan akan ikut dihapus dari penjumlahan Kas.</p>` : ""}
+        </div>
+        <div class="flex gap-2 pt-1">
+            <button onclick="tutupModal('modal-umum')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Batal</button>
+            <button onclick="hapusCatatanTerpilih('${safeId}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">Ya, Hapus</button>
+        </div>
+    `;
+    bukaModal("modal-umum");
+}
+
+function hapusCatatanTerpilih(id) {
+    if (!cekAkses(() => hapusCatatanTerpilih(id))) return;
+    dataCatatan = dataCatatan.filter(x => String(x.id) !== String(id));
+    riwayatKeuangan = riwayatKeuangan.filter(t => String(t.id) !== ("CATATAN-" + String(id)));
+    tutupModal("modal-umum");
+    renderSemua();
+    backupToSpreadsheet(false);
+    tampilToast("Catatan berhasil dihapus.");
+}
+
+function renderCatatan() {
+    const container = document.getElementById("list-catatan");
+    if (!container) return;
+    const q = (document.getElementById("cari-catatan")?.value || "").toLowerCase();
+    const filterTipe = document.getElementById("filter-catatan")?.value || "SEMUA";
+
+    const hasil = dataCatatan.filter(c => {
+        const cocokKata = !q ||
+            (c.judul || "").toLowerCase().includes(q) ||
+            (c.isi || "").toLowerCase().includes(q) ||
+            (c.tanggal || "").toLowerCase().includes(q);
+        const cocokTipe = filterTipe === "SEMUA" || c.tipe === filterTipe;
+        return cocokKata && cocokTipe;
+    });
+
+    if (hasil.length === 0) {
+        container.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center space-y-1">
+            <p class="text-xs font-extrabold text-slate-700">Belum ada catatan tersimpan</p>
+            <p class="text-[11px] text-slate-500 font-medium">${isAdmin ? "Klik tombol <strong>+ Catatan</strong> di atas untuk menulis catatan panjang atau tagihan yang terhubung ke Kas." : "Catatan dan tagihan pengurus akan tampil di sini."}</p>
+        </div>`;
+        return;
+    }
+
+    container.innerHTML = hasil.map(c => {
+        const safeId = String(c.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const isKeu = c.tipe === "keuangan";
+        const isMasuk = c.jenisKas === "masuk";
+        const badgeTipe = isKeu
+            ? (isMasuk ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-rose-100 text-rose-900 border-rose-300")
+            : "bg-slate-100 text-slate-800 border-slate-300";
+        const labelTipe = isKeu
+            ? (isMasuk ? "TAGIHAN / PEMASUKAN" : "TAGIHAN / PENGELUARAN")
+            : "CATATAN UMUM";
+
+        return `<div class="bg-white p-3.5 rounded-2xl shadow-sm border ${isKeu ? "border-amber-300" : "border-slate-200"} space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${badgeTipe}">${labelTipe}</span>
+                <span class="text-[11px] font-bold text-slate-600"><i class="fa-regular fa-calendar mr-1 text-amber-600"></i>${c.tanggal || "-"}</span>
+            </div>
+
+            <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${c.judul}</h3>
+
+            <div class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200/80 whitespace-pre-line break-words leading-relaxed">${c.isi}</div>
+
+            ${isKeu ? `<div class="p-2.5 rounded-xl ${c.terkoneksiKas ? "bg-emerald-50 border border-emerald-200" : "bg-amber-50 border border-amber-200"} flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                    <p class="text-xs font-extrabold ${isMasuk ? "text-emerald-800" : "text-rose-700"}">${isMasuk ? "+" : "-"} ${formatRupiah(c.nominal)}</p>
+                    <p class="text-[10.5px] font-bold ${c.terkoneksiKas ? "text-emerald-700" : "text-amber-800"}">
+                        <i class="fa-solid ${c.terkoneksiKas ? "fa-link" : "fa-clock"} mr-1"></i>
+                        ${c.terkoneksiKas ? "Terkoneksi & Masuk Penjumlahan Kas" : "Belum Masuk Kas (Tagihan Tersimpan)"}
+                    </p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    ${c.terkoneksiKas ? `<button onclick="switchTab('kas')" class="bg-white border border-emerald-300 text-emerald-800 font-extrabold text-[10.5px] px-2.5 py-1 rounded-lg">Lihat Kas</button>` : ""}
+                    ${isAdmin ? `<button onclick="toggleKoneksiKasCatatan('${safeId}')" class="${c.terkoneksiKas ? "bg-slate-200 text-slate-800" : "bg-emerald-600 text-white"} font-extrabold text-[10.5px] px-2.5 py-1 rounded-lg shadow-sm">${c.terkoneksiKas ? "Keluarkan" : "Masuk Kas"}</button>` : ""}
+                </div>
+            </div>` : ""}
+
+            ${isAdmin ? `<div class="pt-2 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="bukaFormCatatan('${safeId}')" class="text-xs font-extrabold text-amber-700 hover:underline"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+                <button onclick="konfirmasiHapusCatatan('${safeId}')" class="text-xs font-extrabold text-rose-600 hover:underline"><i class="fa-solid fa-trash-can mr-1"></i>Hapus</button>
+            </div>` : ""}
+        </div>`;
+    }).join("");
 }
 
 function renderProspek() {
@@ -3182,6 +3545,27 @@ function doPost(e) {
       shPr.getRange(1, 1, 1, 5).setFontWeight('bold');
     }
 
+    if (Array.isArray(parsed.dataCatatan)) {
+      var shCat = ss.getSheetByName('Catatan') || ss.insertSheet('Catatan');
+      shCat.clear();
+      var rowsCat = [['ID', 'Tanggal', 'Judul', 'Tipe', 'Jenis Kas', 'Nominal (Rp)', 'Masuk Kas', 'Isi Catatan']];
+      parsed.dataCatatan.forEach(function(c) {
+        rowsCat.push([
+          c.id || '',
+          c.tanggal || '',
+          c.judul || '',
+          c.tipe || 'umum',
+          c.tipe === 'keuangan' ? (c.jenisKas || 'keluar') : '-',
+          Number(c.nominal) || 0,
+          c.terkoneksiKas ? 'YA' : 'TIDAK',
+          c.isi || ''
+        ]);
+      });
+      shCat.getRange(1, 1, rowsCat.length, 8).setValues(rowsCat);
+      shCat.getRange(1, 1, 1, 8).setFontWeight('bold');
+      if (rowsCat.length >= 2) shCat.getRange(2, 6, rowsCat.length - 1, 1).setNumberFormat('#,##0');
+    }
+
     return buatRespon_({ status: 'saved', version: ver, chunks: total }, '');
   } catch (err) {
     return buatRespon_({ status: 'error', message: String(err) }, '');
@@ -3517,6 +3901,19 @@ function exportKeExcel() {
     const wsAgenda = XLSX.utils.json_to_sheet(dataAgenda);
     XLSX.utils.book_append_sheet(wb, wsAgenda, "Agenda");
 
+    if (dataCatatan.length > 0) {
+        const wsCatatan = XLSX.utils.json_to_sheet(dataCatatan.map(c => ({
+            ID: c.id,
+            Tanggal: c.tanggal,
+            Judul: c.judul,
+            Jenis: c.tipe === "keuangan" ? ("TAGIHAN/" + c.jenisKas.toUpperCase()) : "UMUM",
+            Nominal_Rp: c.nominal || 0,
+            Masuk_Kas: c.terkoneksiKas ? "YA" : "TIDAK",
+            Isi_Catatan: c.isi
+        })));
+        XLSX.utils.book_append_sheet(wb, wsCatatan, "Catatan");
+    }
+
     XLSX.writeFile(wb, "Data_Manajemen_KMC_Minut.xlsx");
     tampilToast("File Excel (.xlsx) berhasil diunduh!");
 }
@@ -3612,7 +4009,7 @@ function rakitHTMLDenganDataTertanam() {
     clone.querySelectorAll('style').forEach(st => {
         if (!st.textContent.includes('.kmc-gradient')) st.remove();
     });
-    ["tbody-matriks-iuran", "list-anggota", "list-prospek", "list-agenda", "list-keuangan-masuk", "list-keuangan-keluar", "print-area"].forEach(id => {
+    ["tbody-matriks-iuran", "list-anggota", "list-prospek", "list-agenda", "list-keuangan-masuk", "list-keuangan-keluar", "list-catatan", "print-area"].forEach(id => {
         const el = clone.querySelector("#" + id);
         if (el) el.innerHTML = "";
     });
@@ -3703,7 +4100,7 @@ function dorongRiwayatBrowser(stateObj) {
 }
 
 function switchTab(tabName, dariTombolBack = false) {
-    const tabs = ["dasbor", "anggota", "prospek", "agenda", "kas", "cetak", "setel"];
+    const tabs = ["dasbor", "anggota", "prospek", "agenda", "kas", "catatan", "cetak", "setel"];
     tabs.forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         const nav = document.getElementById(`nav-${t}`);
@@ -3802,6 +4199,7 @@ function renderSemua() {
     renderProspek();
     renderAgenda();
     renderKeuangan();
+    renderCatatan();
     perbaruiTampilanStatusAdmin();
     perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
 }
