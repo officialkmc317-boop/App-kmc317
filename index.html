@@ -1052,7 +1052,10 @@ const KMCStorage = (function() {
                 };
                 req.onsuccess = (e) => {
                     clearTimeout(guardTimer);
-                    selesaikan(e.target.result, "IndexedDB (Android/iOS)");
+                    const db = e.target.result;
+                    db.onclose = () => { dbPromise = null; };
+                    db.onversionchange = () => { try { db.close(); } catch (_) {} dbPromise = null; };
+                    selesaikan(db, "IndexedDB (Android/iOS)");
                 };
                 req.onerror = () => {
                     clearTimeout(guardTimer);
@@ -1071,18 +1074,22 @@ const KMCStorage = (function() {
     }
 
     async function setItem(key, value) {
-        const db = await openDB();
-        if (db) {
+        for (let coba = 0; coba < 2; coba++) {
+            const db = await openDB();
+            if (!db) break;
             try {
                 await new Promise((resolve, reject) => {
                     const tx = db.transaction(STORE_NAME, "readwrite");
                     tx.objectStore(STORE_NAME).put(value, key);
                     tx.oncomplete = () => resolve(true);
                     tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error || new Error("IDB aborted"));
                 });
                 return true;
             } catch (e) {
-                console.warn("IndexedDB write error, fallback localStorage:", e);
+                // Jika koneksi DB ditutup OS setelah lama idle, reset handle & coba buka ulang 1x
+                dbPromise = null;
+                console.warn("IndexedDB write retry/fallback:", e);
             }
         }
         try {
@@ -1095,18 +1102,22 @@ const KMCStorage = (function() {
     }
 
     async function getItem(key) {
-        const db = await openDB();
-        if (db) {
+        for (let coba = 0; coba < 2; coba++) {
+            const db = await openDB();
+            if (!db) break;
             try {
                 const val = await new Promise((resolve, reject) => {
                     const tx = db.transaction(STORE_NAME, "readonly");
                     const req = tx.objectStore(STORE_NAME).get(key);
                     req.onsuccess = () => resolve(req.result);
                     req.onerror = () => reject(req.error);
+                    tx.onabort = () => reject(tx.error || new Error("IDB aborted"));
                 });
                 if (val !== undefined && val !== null) return val;
+                break;
             } catch (e) {
-                console.warn("IndexedDB read error:", e);
+                dbPromise = null;
+                console.warn("IndexedDB read retry/fallback:", e);
             }
         }
         try {
@@ -1118,11 +1129,15 @@ const KMCStorage = (function() {
         }
     }
 
+    function resetHandle() {
+        dbPromise = null;
+    }
+
     function getEngineName() {
         return activeEngine;
     }
 
-    return { setItem, getItem, getEngineName };
+    return { setItem, getItem, getEngineName, resetHandle };
 })();
 
 // ============================================================================
@@ -1192,6 +1207,8 @@ let localDataVersion = "";
 let lastSyncTimeText = "Belum disinkron";
 let hasPendingSync = false;
 let isSyncingNow = false;
+let lastSyncStartMs = 0;
+let lastResumeCheckMs = Date.now();
 let isAdmin = false;
 let pendingAdminCallback = null;
 let tempNotaKasBase64 = "";
@@ -1325,7 +1342,16 @@ function terapkanStateData(parsed) {
         }));
     }
     if (Array.isArray(parsed.dataProspek)) dataProspek = parsed.dataProspek;
-    if (Array.isArray(parsed.riwayatKeuangan) && parsed.riwayatKeuangan.length > 0) riwayatKeuangan = parsed.riwayatKeuangan;
+    if (Array.isArray(parsed.riwayatKeuangan)) {
+        riwayatKeuangan = parsed.riwayatKeuangan.map((t, idx) => ({
+            id: String((t && t.id !== undefined && t.id !== null && String(t.id).trim() !== "") ? t.id : ("KAS-" + (idx + 1) + "-" + Date.now())),
+            tanggal: String((t && t.tanggal) || new Date().toISOString().slice(0, 10)),
+            jenis: String((t && t.jenis) || "masuk").toLowerCase().includes("keluar") ? "keluar" : "masuk",
+            nominal: Number(t && t.nominal) || 0,
+            ket: String((t && t.ket) || "Transaksi Kas"),
+            nota: String((t && t.nota) || "")
+        }));
+    }
     if (parsed.dataIuran && typeof parsed.dataIuran === "object") dataIuran = parsed.dataIuran;
     if (Array.isArray(parsed.dataAgenda) && parsed.dataAgenda.length > 0) dataAgenda = parsed.dataAgenda;
     if (parsed.nominalIuranWajib) nominalIuranWajib = Number(parsed.nominalIuranWajib) || 25000;
@@ -1516,7 +1542,8 @@ async function backupToSpreadsheet(tampilkanToast = false) {
 
 // Ambil Data dari Spreadsheet (Cek Versi Ringan + Retry Backoff + JSONP Fallback untuk iPhone/Android)
 async function muatDariSpreadsheet(silent = true, paksaPenuh = false) {
-    if (isSyncingNow) return;
+    if (isSyncingNow && (Date.now() - lastSyncStartMs < 25000)) return;
+    lastSyncStartMs = Date.now();
     const scriptUrl = ambilUrlCloudAktif();
     if (!scriptUrl) {
         if (!silent) tampilToast("Masukkan URL Google Apps Script di tab Setel terlebih dahulu.");
@@ -2255,18 +2282,20 @@ function hapusPratinjauNotaKas() {
 }
 
 function simpanTransaksiKas() {
-    const jenis = document.getElementById("k_jenis").value;
+    if (!cekAkses(() => simpanTransaksiKas())) return;
+    const jenis = document.getElementById("k_jenis").value === "keluar" ? "keluar" : "masuk";
     const tanggal = document.getElementById("k_tanggal").value || new Date().toISOString().slice(0, 10);
-    const nominal = Number(document.getElementById("k_nominal").value);
+    const rawNominal = String(document.getElementById("k_nominal").value || "").replace(/[^\d]/g, "");
+    const nominal = parseInt(rawNominal, 10);
     const ket = document.getElementById("k_ket").value.trim();
 
     if (!nominal || nominal <= 0 || !ket) {
-        tampilToast("Nominal dan keterangan kas wajib diisi!");
+        tampilToast("Nominal (angka) dan keterangan kas wajib diisi!");
         return;
     }
 
     riwayatKeuangan.unshift({
-        id: "KAS-" + Date.now(),
+        id: "KAS-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
         tanggal,
         jenis,
         nominal,
@@ -2281,6 +2310,7 @@ function simpanTransaksiKas() {
 }
 
 function buatKartuItemKas(t) {
+    const safeId = String(t.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     const isMasuk = t.jenis === "masuk";
     const cardBorder = isMasuk ? "border-emerald-200/80 bg-emerald-50/35" : "border-rose-200/80 bg-rose-50/35";
     const badgeWarna = isMasuk ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-rose-100 text-rose-800 border-rose-300";
@@ -2291,13 +2321,13 @@ function buatKartuItemKas(t) {
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-extrabold px-2 py-0.5 rounded border ${badgeWarna}">${t.tanggal || "-"}</span>
-                ${t.nota ? `<button onclick="bukaModalNotaKas('${t.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded text-[10px] font-extrabold flex items-center gap-1"><i class="fa-solid fa-receipt"></i>Lihat Nota</button>` : `<button onclick="lampirkanNotaSusulan('${t.id}')" class="text-[10px] font-bold text-slate-500 underline hover:text-amber-700">+ Nota</button>`}
+                ${t.nota ? `<button onclick="bukaModalNotaKas('${safeId}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded text-[10px] font-extrabold flex items-center gap-1"><i class="fa-solid fa-receipt"></i>Lihat Nota</button>` : `<button onclick="lampirkanNotaSusulan('${safeId}')" class="text-[10px] font-bold text-slate-500 underline hover:text-amber-700">+ Nota</button>`}
             </div>
             <p class="text-xs font-extrabold text-slate-900 mt-1 break-words">${t.ket}</p>
         </div>
         <div class="text-right shrink-0">
             <p class="text-sm font-extrabold ${nominalWarna}">${tanda} ${formatRupiah(t.nominal)}</p>
-            ${isAdmin ? `<button onclick="hapusTransaksiKas('${t.id}')" class="text-[10px] text-rose-600 font-bold hover:underline mt-0.5"><i class="fa-solid fa-trash-can mr-0.5"></i>Hapus</button>` : ""}
+            ${isAdmin ? `<button onclick="hapusTransaksiKas('${safeId}')" class="text-[10px] text-rose-600 font-bold hover:underline mt-0.5"><i class="fa-solid fa-trash-can mr-0.5"></i>Hapus</button>` : ""}
         </div>
     </div>`;
 }
@@ -2325,7 +2355,7 @@ function renderKeuangan() {
 }
 
 function bukaModalNotaKas(id) {
-    const t = riwayatKeuangan.find(x => x.id === id);
+    const t = riwayatKeuangan.find(x => String(x.id) === String(id));
     if (!t || !t.nota) return;
     document.getElementById("judul-lihat-nota").textContent = `Bukti Nota (${t.jenis === "masuk" ? "Pemasukan" : "Pengeluaran"})`;
     document.getElementById("isi-lihat-nota").innerHTML = `
@@ -2351,7 +2381,7 @@ function lampirkanNotaSusulan(id) {
         const file = e.target.files?.[0];
         if (!file) return;
         kompresFileKeDataURL(file, 520, (dataUrl) => {
-            const item = riwayatKeuangan.find(x => x.id === id);
+            const item = riwayatKeuangan.find(x => String(x.id) === String(id));
             if (item) {
                 item.nota = dataUrl;
                 renderSemua();
@@ -2384,7 +2414,7 @@ function hapusTransaksiKas(id) {
         }
     }
 
-    riwayatKeuangan = riwayatKeuangan.filter(x => x.id !== id);
+    riwayatKeuangan = riwayatKeuangan.filter(x => String(x.id) !== String(id));
     renderSemua();
     backupToSpreadsheet(false);
     tampilToast(statusIuranIkutBatal
@@ -3351,7 +3381,7 @@ function cetakSemuaBarcodeAnggota() {
 }
 
 function cetakNotaKas(id) {
-    const t = riwayatKeuangan.find(x => x.id === id);
+    const t = riwayatKeuangan.find(x => String(x.id) === String(id));
     if (!t) return;
     const area = document.getElementById("print-area");
     area.classList.remove("hidden");
@@ -3777,6 +3807,41 @@ function renderSemua() {
 }
 
 // Deteksi perubahan jaringan Online <-> Offline otomatis di Android & iPhone
+
+// Auto-pemulihan koneksi & memori saat aplikasi dibuka kembali di HP setelah lama idle
+function pulihkanSaatKembaliAktif() {
+    const now = Date.now();
+    // Reset handle IndexedDB & status sync yang mungkin tertidur di background OS
+    KMCStorage.resetHandle();
+    if (isSyncingNow && (now - lastSyncStartMs > 20000)) {
+        isSyncingNow = false;
+    }
+    perbaruiBannerKoneksi();
+    perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
+
+    // Jika sudah lama ditinggal (> 90 detik) dan HP sedang online, otomatis sinkronkan
+    if (navigator.onLine !== false && (now - lastResumeCheckMs > 90000)) {
+        lastResumeCheckMs = now;
+        if (hasPendingSync) {
+            backupToSpreadsheet(false);
+        } else if (ambilUrlCloudAktif()) {
+            muatDariSpreadsheet(true, false);
+        }
+    }
+}
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+        pulihkanSaatKembaliAktif();
+    }
+});
+
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+        pulihkanSaatKembaliAktif();
+    }
+});
+
 window.addEventListener("online", () => {
     perbaruiBannerKoneksi();
     perbaruiDiagnostikOffline(kumpulkanStateAplikasi());
