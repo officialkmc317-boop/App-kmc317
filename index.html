@@ -1472,7 +1472,16 @@ function terapkanStateData(parsed) {
         }));
     }
     if (parsed.dataIuran && typeof parsed.dataIuran === "object") dataIuran = parsed.dataIuran;
-    if (Array.isArray(parsed.dataAgenda) && parsed.dataAgenda.length > 0) dataAgenda = parsed.dataAgenda;
+    if (Array.isArray(parsed.dataAgenda)) {
+        dataAgenda = parsed.dataAgenda.map((ag, idx) => ({
+            id: String((ag && ag.id !== undefined && ag.id !== null && String(ag.id).trim() !== "") ? ag.id : ("AGD-" + (idx + 1) + "-" + Date.now())),
+            kategori: String((ag && ag.kategori) || "KOPDAR"),
+            waktu: String((ag && ag.waktu) || "-"),
+            judul: String((ag && ag.judul) || "Agenda KMC"),
+            lokasi: String((ag && ag.lokasi) || "-"),
+            catatan: String((ag && ag.catatan) || "")
+        }));
+    }
     if (Array.isArray(parsed.dataCatatan)) {
         dataCatatan = parsed.dataCatatan.map((c, idx) => ({
             id: String((c && c.id) || ("CAT-" + (idx + 1))),
@@ -1930,6 +1939,11 @@ function renderDasbor() {
         document.getElementById("dash-agenda-waktu").textContent = ag.waktu || "-";
         document.getElementById("dash-agenda-judul").textContent = ag.judul || "-";
         document.getElementById("dash-agenda-lokasi").innerHTML = `<i class="fa-solid fa-location-dot text-rose-600 text-[11px]"></i><span>${ag.lokasi || "-"}</span>`;
+    } else {
+        document.getElementById("dash-agenda-kat").textContent = "AGENDA";
+        document.getElementById("dash-agenda-waktu").textContent = "-";
+        document.getElementById("dash-agenda-judul").textContent = "Belum ada agenda terjadwal";
+        document.getElementById("dash-agenda-lokasi").innerHTML = `<i class="fa-solid fa-calendar-xmark text-slate-400 text-[11px]"></i><span>Tambahkan agenda baru di menu Agenda</span>`;
     }
 
     renderMatriksIuran();
@@ -2658,7 +2672,7 @@ function bukaFormAgenda(editId = "") {
     const standarKat = ["KOPDAR", "TOURING", "BAKTI SOSIAL", "ANNIVERSARY", "RAPAT PENGURUS"];
 
     if (editId) {
-        const ag = dataAgenda.find(x => x.id === editId);
+        const ag = dataAgenda.find(x => String(x.id) === String(editId));
         if (ag) {
             if (standarKat.includes(ag.kategori)) {
                 document.getElementById("a_kategori").value = ag.kategori;
@@ -2702,7 +2716,7 @@ function simpanAgenda() {
     }
 
     if (editId) {
-        const idx = dataAgenda.findIndex(x => x.id === editId);
+        const idx = dataAgenda.findIndex(x => String(x.id) === String(editId));
         if (idx >= 0) dataAgenda[idx] = { id: editId, kategori: kategoriFinal, waktu, judul, lokasi, catatan };
     } else {
         dataAgenda.unshift({ id: "AGD-" + Date.now(), kategori: kategoriFinal, waktu, judul, lokasi, catatan });
@@ -2721,8 +2735,9 @@ function renderAgenda() {
         container.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs font-bold text-slate-500">Belum ada agenda terjadwal.</div>`;
         return;
     }
-    container.innerHTML = dataAgenda.map(ag => `
-        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 space-y-2">
+    container.innerHTML = dataAgenda.map((ag, idx) => {
+        const safeId = String(ag.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `<div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 space-y-2">
             <div class="flex items-center justify-between gap-2">
                 <span class="bg-amber-300/90 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md uppercase">${ag.kategori}</span>
                 <span class="text-xs font-bold text-slate-700"><i class="fa-regular fa-clock mr-1 text-amber-600"></i>${ag.waktu}</span>
@@ -2732,21 +2747,25 @@ function renderAgenda() {
                 <i class="fa-solid fa-location-dot text-rose-600"></i>
                 <span>${ag.lokasi}</span>
             </p>
-            ${ag.catatan ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">${ag.catatan}</p>` : ""}
-            ${isAdmin ? `<div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
-                <button onclick="bukaFormAgenda('${ag.id}')" class="text-xs font-extrabold text-amber-700 hover:underline"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
-                <button onclick="hapusAgenda('${ag.id}')" class="text-xs font-extrabold text-rose-600 hover:underline"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>
+            ${ag.catatan ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100 whitespace-pre-line break-words">${ag.catatan}</p>` : ""}
+            ${isAdmin ? `<div class="pt-2 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="bukaFormAgenda('${safeId}')" class="text-xs font-extrabold text-amber-700 hover:underline"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+                <button onclick="hapusAgenda('${safeId}', ${idx})" class="text-xs font-extrabold text-rose-600 hover:underline"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>
             </div>` : ""}
-        </div>
-    `).join("");
+        </div>`;
+    }).join("");
 }
 
-function hapusAgenda(id) {
-    if (!cekAkses(() => hapusAgenda(id))) return;
-    dataAgenda = dataAgenda.filter(x => x.id !== id);
+function hapusAgenda(id, fallbackIdx = -1) {
+    if (!cekAkses(() => hapusAgenda(id, fallbackIdx))) return;
+    const sebelum = dataAgenda.length;
+    dataAgenda = dataAgenda.filter(x => String(x.id) !== String(id));
+    if (dataAgenda.length === sebelum && fallbackIdx >= 0 && fallbackIdx < dataAgenda.length) {
+        dataAgenda.splice(fallbackIdx, 1);
+    }
     renderSemua();
     backupToSpreadsheet(false);
-    tampilToast("Agenda dihapus.");
+    tampilToast("Agenda berhasil dihapus!");
 }
 
 
@@ -3122,7 +3141,7 @@ function lantikProspek(idx) {
 function bukaVerifikasiIuran(memberId, bulanIdx) {
     const thn = document.getElementById("select-tahun-iuran")?.value || "2026";
     pastikanStrukturIuran();
-    const a = dataAnggota.find(x => x.id === memberId);
+    const a = dataAnggota.find(x => String(x.id) === String(memberId));
     if (!a) return;
     const st = dataIuran[thn][memberId][bulanIdx];
 
@@ -3150,7 +3169,7 @@ function setStatusIuran(memberId, bulanIdx, statusLunas) {
     if (!cekAkses(() => setStatusIuran(memberId, bulanIdx, statusLunas))) return;
     const thn = document.getElementById("select-tahun-iuran")?.value || "2026";
     pastikanStrukturIuran();
-    const a = dataAnggota.find(x => x.id === memberId);
+    const a = dataAnggota.find(x => String(x.id) === String(memberId));
     const st = dataIuran[thn][memberId][bulanIdx];
     st.lunas = statusLunas;
 
@@ -3171,7 +3190,7 @@ function setStatusIuran(memberId, bulanIdx, statusLunas) {
             });
         }
     } else {
-        riwayatKeuangan = riwayatKeuangan.filter(t => t.id !== txId);
+        riwayatKeuangan = riwayatKeuangan.filter(t => String(t.id) !== String(txId));
     }
 
     tutupModal("modal-iuran-bulan");
