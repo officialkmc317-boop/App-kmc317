@@ -291,11 +291,17 @@
                         </h3>
                         <p class="text-[11px] text-slate-600 font-medium mt-0.5">Ketuk kotak bulan untuk verifikasi atau unggah bukti iuran.</p>
                     </div>
-                    <select id="select-tahun-iuran" onchange="renderMatriksIuran()" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold rounded-xl px-2.5 py-1.5 outline-none focus:border-amber-500">
-                        <option value="2026" selected>2026</option>
-                        <option value="2025">2025</option>
-                        <option value="2027">2027</option>
-                    </select>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btn-pengingat-wa-iuran" onclick="bukaModalPengingatWA()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl shadow-sm items-center gap-1 active:scale-95 transition" title="Kirim Pengingat Iuran Wajib via WhatsApp (Khusus Admin)">
+                            <i class="fa-brands fa-whatsapp text-sm"></i>
+                            <span>Ingatkan WA</span>
+                        </button>
+                        <select id="select-tahun-iuran" onchange="renderMatriksIuran()" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold rounded-xl px-2.5 py-1.5 outline-none focus:border-amber-500">
+                            <option value="2026" selected>2026</option>
+                            <option value="2025">2025</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Cari Cepat Member di Matriks Iuran -->
@@ -1105,6 +1111,95 @@
     </div>
 </div>
 
+<!-- 8B. MODAL PENGINGAT IURAN WAJIB VIA WHATSAPP (KHUSUS ADMIN) -->
+<div id="modal-pengingat-wa" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-4 shadow-2xl border border-slate-200 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i>
+                    <span>Pengingat Iuran Wajib via WhatsApp</span>
+                </h3>
+                <p class="text-[11px] text-slate-600 font-medium">Kirim pengingat ke semua member yang belum lunas bulan ini.</p>
+            </div>
+            <button onclick="tutupModal('modal-pengingat-wa')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+
+        <!-- Pilih Bulan & Ringkasan Belum Lunas -->
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Bulan Tagihan Iuran</label>
+                <select id="wa_bulan_idx" onchange="renderDaftarPengingatWA()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-extrabold text-slate-900">
+                    <option value="0">Januari</option>
+                    <option value="1">Februari</option>
+                    <option value="2">Maret</option>
+                    <option value="3">April</option>
+                    <option value="4">Mei</option>
+                    <option value="5">Juni</option>
+                    <option value="6">Juli</option>
+                    <option value="7">Agustus</option>
+                    <option value="8">September</option>
+                    <option value="9">Oktober</option>
+                    <option value="10">November</option>
+                    <option value="11">Desember</option>
+                </select>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 flex flex-col justify-center">
+                <p class="text-[10px] font-bold text-amber-800 uppercase">Belum Lunas & Ada WA</p>
+                <p id="wa_ringkasan_target" class="text-sm font-extrabold text-slate-900 mt-0.5">0 Member</p>
+            </div>
+        </div>
+
+        <!-- Template Pesan WhatsApp (Bisa Diedit Admin) -->
+        <div>
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Isi Pesan Pengingat (Otomatis Isi Nama, Bulan & Nominal)</label>
+            <textarea id="wa_template_pesan" rows="4" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 leading-relaxed outline-none focus:border-emerald-500"></textarea>
+            <p class="text-[10px] text-slate-500 mt-1">Kode otomatis: <strong>{nama}</strong>, <strong>{bulan}</strong>, <strong>{tahun}</strong>, <strong>{nominal}</strong>, <strong>{klub}</strong></p>
+        </div>
+
+        <!-- OPSI 1: KIRIM 1 KLIK OTOMATIS KE SEMUA MEMBER (GATEWAY WA / FONNTE) -->
+        <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                    <i class="fa-solid fa-paper-plane text-emerald-600"></i>
+                    <span>Kirim Otomatis 1 Klik ke Semua Member</span>
+                </p>
+                <span class="text-[9.5px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full">WA Gateway</span>
+            </div>
+            <p class="text-[10.5px] text-emerald-900 leading-snug">
+                Untuk kirim massal otomatis <strong>1 kali pencet ke semua nomor WA member sekaligus</strong>, masukkan Token WA Gateway (contoh: <strong>Fonnte.com</strong>) sekali saja:
+            </p>
+            <div class="flex gap-1.5">
+                <input type="password" id="wa_gateway_token" placeholder="Tempel Token API Fonnte di sini..." class="flex-1 px-2.5 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-semibold text-slate-800 outline-none">
+                <button onclick="simpanTokenWAGateway()" class="bg-slate-900 text-yellow-400 font-extrabold text-[11px] px-3 py-1.5 rounded-lg shrink-0">Simpan</button>
+            </div>
+            <button id="btn-kirim-wa-massal" onclick="kirimWAMassalOtomatis()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+                <span>Kirim Otomatis ke Semua Member Sekarang (1 Klik)</span>
+            </button>
+            <p id="wa_progress_teks" class="hidden text-[11px] font-extrabold text-emerald-800 text-center"></p>
+        </div>
+
+        <!-- OPSI 2: GRATIS TANPA TOKEN (1 KLIK KE GRUP WA & JAPRI CEPAT) -->
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="kirimPengingatKeGrupWA()" class="py-2.5 px-2.5 rounded-xl gold-gradient text-slate-950 text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-users"></i>
+                <span>1-Klik ke Grup WA</span>
+            </button>
+            <button onclick="salinNomorBroadcastWA()" class="py-2.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i class="fa-solid fa-copy"></i>
+                <span>Salin Daftar Nomor</span>
+            </button>
+        </div>
+
+        <!-- Daftar Member Belum Lunas (Bisa Klik Japri Satu Per Satu Tanpa Token) -->
+        <div class="space-y-1.5">
+            <p class="text-[11px] font-extrabold text-slate-700">Daftar Member Belum Lunas (Ketuk WA untuk Japri Langsung):</p>
+            <div id="list-member-belum-lunas-wa" class="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5"></div>
+        </div>
+    </div>
+</div>
+
 <!-- 9. MODAL PROFIL KLUB & GANTI PIN & KODE SCRIPT -->
 <div id="modal-umum" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 shadow-2xl border border-slate-200 space-y-3.5">
@@ -1428,11 +1523,19 @@ async function muatLokal() {
     const savedSyncTxt = await KMCStorage.getItem("kmc_last_sync");
     if (savedSyncTxt) lastSyncTimeText = String(savedSyncTxt);
 
-    // Pulihkan sesi Admin agar tidak keluar otomatis saat refresh / pull-to-refresh di HP
+    // Pulihkan sesi Admin hanya jika baru saja aktif (< 1 menit, misal saat refresh),
+    // jika sudah keluar/terdiam >= 1 menit otomatis terkunci kembali ke Mode Member
     try {
         const savedAdminFlag = localStorage.getItem("kmc_admin_logged_in") || (await KMCStorage.getItem("kmc_admin_logged_in"));
-        if (savedAdminFlag === "1") {
+        const lastActiveTs = Number(localStorage.getItem("kmc_admin_last_active") || 0);
+        if (savedAdminFlag === "1" && lastActiveTs > 0 && (Date.now() - lastActiveTs < 60000)) {
             isAdmin = true;
+            localStorage.setItem("kmc_admin_last_active", String(Date.now()));
+        } else if (savedAdminFlag === "1") {
+            isAdmin = false;
+            localStorage.removeItem("kmc_admin_logged_in");
+            localStorage.removeItem("kmc_admin_last_active");
+            await KMCStorage.setItem("kmc_admin_logged_in", "0");
         }
     } catch (e) {}
 
@@ -1826,7 +1929,7 @@ function toggleLoginAdmin() {
 
 async function keluarModeAdmin() {
     isAdmin = false;
-    try { localStorage.removeItem("kmc_admin_logged_in"); } catch (e) {}
+    try { localStorage.removeItem("kmc_admin_logged_in"); localStorage.removeItem("kmc_admin_last_active"); } catch (e) {}
     await KMCStorage.setItem("kmc_admin_logged_in", "0");
     tutupModal("modal-umum");
     perbaruiTampilanStatusAdmin();
@@ -1838,7 +1941,7 @@ function konfirmasiPinAdmin() {
     const pinInput = document.getElementById("input-pin-admin").value.trim();
     if (pinInput === adminPin) {
         isAdmin = true;
-        try { localStorage.setItem("kmc_admin_logged_in", "1"); } catch (e) {}
+        try { localStorage.setItem("kmc_admin_logged_in", "1"); localStorage.setItem("kmc_admin_last_active", String(Date.now())); } catch (e) {}
         KMCStorage.setItem("kmc_admin_logged_in", "1");
         tutupModal("modal-login-admin");
         perbaruiTampilanStatusAdmin();
@@ -1872,6 +1975,11 @@ function perbaruiTampilanStatusAdmin() {
     if (btnTambahCatatan) {
         btnTambahCatatan.classList.toggle("hidden", !isAdmin);
         btnTambahCatatan.classList.toggle("flex", isAdmin);
+    }
+    const btnPengingatWA = document.getElementById("btn-pengingat-wa-iuran");
+    if (btnPengingatWA) {
+        btnPengingatWA.classList.toggle("hidden", !isAdmin);
+        btnPengingatWA.classList.toggle("flex", isAdmin);
     }
     if (isAdmin) {
         btn.className = "bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-300 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 shadow-sm transition";
@@ -3204,6 +3312,213 @@ function setStatusIuran(memberId, bulanIdx, statusLunas) {
 // ============================================================================
 // 8. PENGATURAN KLUB, PIN ADMIN & KODE APPS SCRIPT HIGH-SCALE v3 (100+ USER)
 // ============================================================================
+
+// ============================================================================
+// PENGINGAT IURAN WAJIB VIA WHATSAPP (1-KLIK MASSAL VIA GATEWAY & GRUP/JAPRI GRATIS)
+// ============================================================================
+let waTerkirimSet = new Set();
+
+function formatNomorWAIndonesia(telpRaw) {
+    let digits = String(telpRaw || "").replace(/[^\d]/g, "");
+    if (!digits || digits.length < 9) return "";
+    if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+    else if (digits.startsWith("8")) digits = "62" + digits;
+    return digits;
+}
+
+function ambilDaftarMemberBelumLunasWA() {
+    const thn = document.getElementById("select-tahun-iuran")?.value || "2026";
+    const bulanIdx = parseInt(document.getElementById("wa_bulan_idx")?.value || String(new Date().getMonth()), 10);
+    pastikanStrukturIuran();
+    const list = [];
+    dataAnggota.forEach(a => {
+        const sudahLunas = Boolean(dataIuran[thn]?.[a.id]?.[bulanIdx]?.lunas);
+        if (!sudahLunas) {
+            const waNum = formatNomorWAIndonesia(a.telp);
+            list.push({ a, waNum, bulanIdx, thn });
+        }
+    });
+    return list;
+}
+
+function susunPesanWAIndividual(a, bulanIdx, thn) {
+    const namaBulan = BULAN_NAMES[bulanIdx] || "Bulan Ini";
+    const tpl = document.getElementById("wa_template_pesan")?.value || "";
+    return tpl
+        .replace(/\{nama\}/gi, a.nama || "Bro/Sis")
+        .replace(/\{bulan\}/gi, namaBulan)
+        .replace(/\{tahun\}/gi, thn)
+        .replace(/\{nominal\}/gi, formatRupiah(nominalIuranWajib))
+        .replace(/\{klub\}/gi, infoKlub.nama || "KING MINUT COMMUNITY");
+}
+
+function bukaModalPengingatWA() {
+    if (!cekAkses(() => bukaModalPengingatWA())) return;
+    const bulanSel = document.getElementById("wa_bulan_idx");
+    if (bulanSel) bulanSel.value = String(new Date().getMonth());
+
+    const tplEl = document.getElementById("wa_template_pesan");
+    if (tplEl && !tplEl.value.trim()) {
+        tplEl.value = "Salam KMC {nama} 🏍️\n\nMengingatkan dengan hormat untuk pembayaran *Iuran Wajib {klub}* bulan *{bulan} {tahun}* sebesar *{nominal}*.\n\nMohon segera melakukan pembayaran ke Bendahara KMC agar kas komunitas tetap lancar. Terima kasih atas solidaritasnya! 🙏\n\nTertanda,\nKetua KMC\nCherry Makalew";
+    }
+
+    const tokenEl = document.getElementById("wa_gateway_token");
+    if (tokenEl) {
+        let savedTok = infoKlub.waToken || "";
+        try { if (!savedTok) savedTok = localStorage.getItem("kmc_wa_gateway_token") || ""; } catch (e) {}
+        tokenEl.value = savedTok;
+    }
+
+    const prog = document.getElementById("wa_progress_teks");
+    if (prog) { prog.classList.add("hidden"); prog.textContent = ""; }
+
+    renderDaftarPengingatWA();
+    bukaModal("modal-pengingat-wa");
+}
+
+function renderDaftarPengingatWA() {
+    const semuaBelum = ambilDaftarMemberBelumLunasWA();
+    const punyaWA = semuaBelum.filter(x => Boolean(x.waNum));
+    const ringkasanEl = document.getElementById("wa_ringkasan_target");
+    if (ringkasanEl) {
+        ringkasanEl.textContent = `${punyaWA.length} dari ${semuaBelum.length} Member`;
+    }
+
+    const container = document.getElementById("list-member-belum-lunas-wa");
+    if (!container) return;
+
+    if (semuaBelum.length === 0) {
+        container.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-800 text-center">Semua anggota sudah LUNAS untuk bulan ini! 🎉</div>`;
+        return;
+    }
+
+    container.innerHTML = semuaBelum.map(({ a, waNum, bulanIdx, thn }) => {
+        const keySent = `${thn}-${bulanIdx}-${a.id}`;
+        const sudahKirim = waTerkirimSet.has(keySent);
+        const safeId = String(a.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `<div class="p-2 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-900 truncate">${a.nama} <span class="text-[10px] text-slate-500">(${a.id})</span></p>
+                <p class="text-[10.5px] font-semibold ${waNum ? "text-emerald-700" : "text-rose-600"}">${waNum ? ("+" + waNum) : "Nomor WA belum diisi"}</p>
+            </div>
+            ${waNum ? `<button onclick="kirimWAJapriSatu('${safeId}', ${bulanIdx}, '${thn}')" class="${sudahKirim ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-emerald-600 hover:bg-emerald-700 text-white"} font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0 flex items-center gap-1">
+                <i class="fa-brands fa-whatsapp"></i>
+                <span>${sudahKirim ? "Terkirim ✓" : "Kirim WA"}</span>
+            </button>` : `<span class="text-[10px] font-bold text-slate-400 shrink-0">Tanpa WA</span>`}
+        </div>`;
+    }).join("");
+}
+
+function kirimWAJapriSatu(memberId, bulanIdx, thn) {
+    const a = dataAnggota.find(x => String(x.id) === String(memberId));
+    if (!a) return;
+    const waNum = formatNomorWAIndonesia(a.telp);
+    if (!waNum) { tampilToast("Nomor WhatsApp anggota ini belum diisi."); return; }
+    const pesan = susunPesanWAIndividual(a, bulanIdx, thn);
+    waTerkirimSet.add(`${thn}-${bulanIdx}-${a.id}`);
+    renderDaftarPengingatWA();
+    window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(pesan)}`, "_blank", "noopener");
+}
+
+function kirimPengingatKeGrupWA() {
+    const semuaBelum = ambilDaftarMemberBelumLunasWA();
+    if (semuaBelum.length === 0) {
+        tampilToast("Semua anggota sudah lunas bulan ini!");
+        return;
+    }
+    const { bulanIdx, thn } = semuaBelum[0];
+    const namaBulan = BULAN_NAMES[bulanIdx] || "Bulan Ini";
+    const daftarNama = semuaBelum.map((item, i) => `${i + 1}. ${item.a.nama} (${item.a.id})`).join("\n");
+    const pesanGrup = `*PENGINGAT IURAN WAJIB ${infoKlub.nama || "KING MINUT COMMUNITY"}* 🏍️\nBulan: *${namaBulan} ${thn}*\nNominal: *${formatRupiah(nominalIuranWajib)}*\n\nSalam KMC! Mengingatkan kepada rekan-rekan yang belum melunasi iuran bulan ini:\n${daftarNama}\n\nMohon segera diselesaikan ke Bendahara KMC. Terima kasih atas kekompakannya! 🙏\n\nTertanda,\n*Ketua KMC*\n*Cherry Makalew*`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(pesanGrup)}`, "_blank", "noopener");
+    tampilToast("WhatsApp dibuka! Pilih grup KMC lalu tekan Kirim.");
+}
+
+function salinNomorBroadcastWA() {
+    const punyaWA = ambilDaftarMemberBelumLunasWA().filter(x => Boolean(x.waNum));
+    if (punyaWA.length === 0) {
+        tampilToast("Tidak ada nomor WA member yang belum lunas.");
+        return;
+    }
+    const daftarNomor = punyaWA.map(x => `${x.a.nama}: +${x.waNum}`).join("\n");
+    salinTeksKeClipboard(daftarNomor, null, `${punyaWA.length} nomor WA member belum lunas berhasil disalin!`);
+}
+
+function simpanTokenWAGateway() {
+    if (!cekAkses(() => simpanTokenWAGateway())) return;
+    const tok = document.getElementById("wa_gateway_token")?.value?.trim() || "";
+    infoKlub.waToken = tok;
+    try { localStorage.setItem("kmc_wa_gateway_token", tok); } catch (e) {}
+    backupToSpreadsheet(false);
+    tampilToast(tok ? "Token WA Gateway tersimpan!" : "Token WA Gateway dikosongkan.");
+}
+
+async function kirimWAMassalOtomatis() {
+    if (!cekAkses(() => kirimWAMassalOtomatis())) return;
+    const token = document.getElementById("wa_gateway_token")?.value?.trim() || infoKlub.waToken || "";
+    const targetList = ambilDaftarMemberBelumLunasWA().filter(x => Boolean(x.waNum));
+
+    if (targetList.length === 0) {
+        tampilToast("Tidak ada member belum lunas yang memiliki nomor WA.");
+        return;
+    }
+
+    if (!token) {
+        tampilToast("Masukkan Token WA Gateway (Fonnte) dulu, atau klik '1-Klik ke Grup WA' (Gratis).");
+        return;
+    }
+
+    infoKlub.waToken = token;
+    try { localStorage.setItem("kmc_wa_gateway_token", token); } catch (e) {}
+
+    const btn = document.getElementById("btn-kirim-wa-massal");
+    const prog = document.getElementById("wa_progress_teks");
+    if (btn) btn.disabled = true;
+    if (prog) {
+        prog.classList.remove("hidden");
+        prog.textContent = `Menyiapkan pengiriman ke ${targetList.length} member...`;
+    }
+
+    let sukses = 0;
+    let gagal = 0;
+
+    for (let i = 0; i < targetList.length; i++) {
+        const { a, waNum, bulanIdx, thn } = targetList[i];
+        const pesan = susunPesanWAIndividual(a, bulanIdx, thn);
+        if (prog) prog.textContent = `Mengirim ${i + 1}/${targetList.length}: ${a.nama}...`;
+
+        try {
+            const formData = new FormData();
+            formData.append("target", waNum);
+            formData.append("message", pesan);
+            formData.append("delay", "2");
+            const res = await fetchDenganTimeout("https://api.fonnte.com/send", {
+                method: "POST",
+                headers: { "Authorization": token },
+                body: formData
+            }, 12000);
+            if (res.ok) {
+                sukses++;
+                waTerkirimSet.add(`${thn}-${bulanIdx}-${a.id}`);
+            } else {
+                gagal++;
+            }
+        } catch (err) {
+            gagal++;
+        }
+        renderDaftarPengingatWA();
+        if (i < targetList.length - 1) {
+            await new Promise(r => setTimeout(r, 700));
+        }
+    }
+
+    if (btn) btn.disabled = false;
+    if (prog) {
+        prog.textContent = `Selesai! Terkirim: ${sukses} member${gagal > 0 ? ` • Gagal: ${gagal}` : " 🎉"}`;
+    }
+    tampilToast(`Pengiriman WA selesai: ${sukses} berhasil${gagal > 0 ? `, ${gagal} gagal` : ""}!`);
+}
+
 function gantiLogoKlub() {
     if (!cekAkses(() => gantiLogoKlub())) return;
     document.getElementById("input-logo-klub").click();
@@ -4317,8 +4632,55 @@ function pulihkanSaatKembaliAktif() {
     }
 }
 
+const ADMIN_AUTO_LOCK_MS = 60000; // 1 menit
+let adminLastActiveMs = Date.now();
+
+function catatAktivitasAdmin() {
+    if (!isAdmin) return;
+    adminLastActiveMs = Date.now();
+    try { localStorage.setItem("kmc_admin_last_active", String(adminLastActiveMs)); } catch (e) {}
+}
+
+function periksaKunciOtomatisAdmin() {
+    if (!isAdmin) return false;
+    let lastTs = adminLastActiveMs;
+    try {
+        const storedTs = Number(localStorage.getItem("kmc_admin_last_active") || 0);
+        if (storedTs > lastTs) lastTs = storedTs;
+    } catch (e) {}
+
+    if (Date.now() - lastTs >= ADMIN_AUTO_LOCK_MS) {
+        isAdmin = false;
+        try {
+            localStorage.removeItem("kmc_admin_logged_in");
+            localStorage.removeItem("kmc_admin_last_active");
+        } catch (e) {}
+        KMCStorage.setItem("kmc_admin_logged_in", "0");
+        perbaruiTampilanStatusAdmin();
+        renderSemua();
+        tampilToast("Mode Admin terkunci otomatis (tidak aktif 1 menit).");
+        return true;
+    }
+    return false;
+}
+
+["click", "touchstart", "keydown", "input"].forEach(evtName => {
+    document.addEventListener(evtName, catatAktivitasAdmin, { passive: true });
+});
+
+setInterval(() => {
+    if (isAdmin) periksaKunciOtomatisAdmin();
+}, 10000);
+
+window.addEventListener("pagehide", () => {
+    if (isAdmin) catatAktivitasAdmin();
+});
+
 document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
+    if (document.visibilityState === "hidden") {
+        if (isAdmin) catatAktivitasAdmin();
+    } else if (document.visibilityState === "visible") {
+        periksaKunciOtomatisAdmin();
         pulihkanSaatKembaliAktif();
     }
 });
