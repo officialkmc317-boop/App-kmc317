@@ -3359,7 +3359,7 @@ function bukaModalPengingatWA() {
 
     const tplEl = document.getElementById("wa_template_pesan");
     if (tplEl && !tplEl.value.trim()) {
-        tplEl.value = "Salam KMC {nama} 🏍️\n\nMengingatkan dengan hormat untuk pembayaran *Iuran Wajib {klub}* bulan *{bulan} {tahun}* sebesar *{nominal}*.\n\nMohon segera melakukan pembayaran ke Bendahara KMC agar kas komunitas tetap lancar. Terima kasih atas solidaritasnya! 🙏\n\nTertanda,\nKetua KMC\nCherry Makalew";
+        tplEl.value = "Salam KMC Jaya {nama} 🏍️\n\nMengingatkan dengan hormat untuk pembayaran *Iuran Wajib {klub}* bulan *{bulan} {tahun}* sebesar *{nominal}*.\n\nMohon segera melakukan pembayaran ke Bendahara KMC agar kas komunitas tetap lancar. Terima kasih atas solidaritasnya! 🙏\n\nTertanda,\nKetua KMC\nCherry Makalew";
     }
 
     const tokenEl = document.getElementById("wa_gateway_token");
@@ -3429,7 +3429,7 @@ function kirimPengingatKeGrupWA() {
     const { bulanIdx, thn } = semuaBelum[0];
     const namaBulan = BULAN_NAMES[bulanIdx] || "Bulan Ini";
     const daftarNama = semuaBelum.map((item, i) => `${i + 1}. ${item.a.nama} (${item.a.id})`).join("\n");
-    const pesanGrup = `*PENGINGAT IURAN WAJIB ${infoKlub.nama || "KING MINUT COMMUNITY"}* 🏍️\nBulan: *${namaBulan} ${thn}*\nNominal: *${formatRupiah(nominalIuranWajib)}*\n\nSalam KMC! Mengingatkan kepada rekan-rekan yang belum melunasi iuran bulan ini:\n${daftarNama}\n\nMohon segera diselesaikan ke Bendahara KMC. Terima kasih atas kekompakannya! 🙏\n\nTertanda,\n*Ketua KMC*\n*Cherry Makalew*`;
+    const pesanGrup = `*PENGINGAT IURAN WAJIB ${infoKlub.nama || "KING MINUT COMMUNITY"}* 🏍️\nBulan: *${namaBulan} ${thn}*\nNominal: *${formatRupiah(nominalIuranWajib)}*\n\nSalam KMC Jaya! Mengingatkan kepada rekan-rekan yang belum melunasi iuran bulan ini:\n${daftarNama}\n\nMohon segera diselesaikan ke Bendahara KMC. Terima kasih atas kekompakannya! 🙏\n\nTertanda,\n*Ketua KMC*\n*Cherry Makalew*`;
     window.open(`https://wa.me/?text=${encodeURIComponent(pesanGrup)}`, "_blank", "noopener");
     tampilToast("WhatsApp dibuka! Pilih grup KMC lalu tekan Kirim.");
 }
